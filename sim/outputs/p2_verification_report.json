@@ -1,0 +1,52 @@
+{
+  "gate01_p2_checks": {
+    "closed_loop_residual_le_0_5mm": true,
+    "step_halving_force_diff_le_5pct": true,
+    "ear_zero_desk_collision_at_worst_tilt": true
+  },
+  "case1_yaw_pm40": {
+    "peak_yaw_tau_Nm": 0.0135,
+    "peak_residual_mm": 0.0092,
+    "steady_yaw_err_deg": 0.01
+  },
+  "case2_diagonal_p30_r15_worst": {
+    "dt_2ms_peak_residual_mm": 0.0118,
+    "dt_1ms_peak_residual_mm": 0.0031,
+    "dt_2ms_peak_servo_tau_Nm": 0.0235,
+    "dt_1ms_peak_servo_tau_Nm": 0.0231,
+    "step_halving_diff_pct": 1.883,
+    "steady_pitch_err_deg": 0.069,
+    "steady_roll_err_deg": 0.164
+  },
+  "case3_ear_sweep_clearance": {
+    "min_ear_tip_height_mm": 41.95,
+    "ear_desk_contact_steps": 0,
+    "peak_ear_servo_tau_Nm": 0.1414,
+    "peak_residual_mm": 0.0215
+  },
+  "case4_thermal_sustained_p25": {
+    "sustained_hold_tau_Nm": 0.0043,
+    "estimated_winding_current_A": 0.015,
+    "estimated_power_loss_per_servo_W": 0.361,
+    "temp_after_30min_C": {
+      "bare_air_Rth_18": 31.47,
+      "plush_nominal_Rth_32": 36.04,
+      "plush_worst_Rth_45": 39.48
+    },
+    "bus_voltage_under_2_2A_peak_V": 5.45
+  },
+  "case5_freebase_push": {
+    "smooth_desk_mu_0_25": {
+      "desk_friction_mu": 0.25,
+      "critical_slip_force_N": 1.51,
+      "critical_tilt_force_N": null,
+      "first_mode": "slip"
+    },
+    "silicone_pad_mu_0_60": {
+      "desk_friction_mu": 0.6,
+      "critical_slip_force_N": 1.87,
+      "critical_tilt_force_N": 2.47,
+      "first_mode": "slip"
+    }
+  }
+}

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>玉桂狗 Cinnamoroll 5-DoF — MuJoCo 闭链数字样机与生命感验证台</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft YaHei", "Inter", system-ui, sans-serif;
+      background: radial-gradient(circle at 50% 25%, #f5f9ff 0%, #dce8f8 65%, #c8daf0 100%);
+      color: #1e293b;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+    .panel {
+      position: fixed;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 30px rgba(30, 58, 138, 0.08);
+      transition: opacity 0.25s ease;
+    }
+    #header { top: 16px; left: 16px; max-width: 340px; }
+    #header h1 { font-size: 16px; color: #0f172a; margin-bottom: 4px; }
+    #header p { font-size: 12px; color: #475569; line-height: 1.45; }
+    .badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    #telemetry { top: 16px; right: 16px; width: 270px; font-size: 12px; }
+    #telemetry h2 { font-size: 13px; margin-bottom: 8px; color: #0f172a; display: flex; justify-content: space-between; }
+    .metric { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed rgba(148,163,184,0.28); }
+    .metric span:last-child { font-family: ui-monospace, Consolas, monospace; font-weight: 600; color: #0f172a; }
+    .ok { color: #059669 !important; }
+    #controls {
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      max-width: 92vw;
+    }
+    button {
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: #ffffff;
+      color: #1e293b;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: #eff6ff; border-color: #3b82f6; transform: translateY(-1px); }
+    button.active { background: #2563eb; color: #ffffff; border-color: #1d4ed8; }
+    button.pink:hover { background: #fdf2f8; border-color: #ec4899; }
+    #hint {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: #475569;
+      background: rgba(255,255,255,0.68);
+      padding: 4px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .clean-mode #header, .clean-mode #telemetry, .clean-mode #hint { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div id="header" class="panel">
+    <h1>玉桂狗 Cinnamoroll 5-DoF 数字样机</h1>
+    <p>底层由真实 <b>MuJoCo 4.2 显式闭链物理引擎</b> 500Hz 驱动（无假头部伺服），仅通过双推杆与独立耳轴展现“静音生命感”。</p>
+    <span id="state-badge" class="badge">连接中...</span>
+  </div>
+
+  <div id="telemetry" class="panel">
+    <h2><span>实时机电遥测</span><span id="conn-dot" style="color:#10b981;">● LIVE</span></h2>
+    <div class="metric"><span>行为状态</span><span id="m-state">—</span></div>
+    <div class="metric"><span>头偏航 Yaw / 俯仰 Pitch</span><span id="m-yp">0.0° / 0.0°</span></div>
+    <div class="metric"><span>头歪头 Roll</span><span id="m-roll">0.0°</span></div>
+    <div class="metric"><span>左/右大耳角度</span><span id="m-ears">0° / 0°</span></div>
+    <div class="metric"><span>闭链残差 (≤0.5mm)</span><span id="m-res" class="ok">0.000 mm</span></div>
+    <div class="metric"><span>颈部双杆峰值力矩</span><span id="m-tau">0.0 mN·m</span></div>
+    <div class="metric"><span>耳轴峰值力矩</span><span id="m-etau">0.0 mN·m</span></div>
+    <div class="metric"><span>耳尖离桌高度</span><span id="m-earz">0.0 mm</span></div>
+    <div class="metric"><span>估算电机壳温 (包绒)</span><span id="m-temp">26.5 °C</span></div>
+  </div>
+
+  <div id="hint">💡 移动鼠标吸引它注视 · 点击玉桂狗头顶模拟摸头 · 按快捷键或下方按钮触发刺激</div>
+
+  <div id="controls" class="panel">
+    <button onclick="sendEv('clap_left')">👏 左侧敲桌/拍手</button>
+    <button onclick="sendEv('clap_right')">👏 右侧敲桌/拍手</button>
+    <button class="pink" onclick="sendEv('pat_head')">🖐️ 摸头（打断追踪）</button>
+    <button onclick="sendEv('sleepy')">😴 困倦打盹</button>
+    <button onclick="sendEv('wake')">✨ 自由待机</button>
+    <button id="btn-track" class="active" onclick="toggleMouseTrack()">👀 鼠标注视：开</button>
+    <button id="btn-xray" onclick="toggleXray()">🔍 X-Ray 透视双推杆</button>
+    <button id="btn-ab" onclick="toggleAB()">🧪 模式 A：真实闭环</button>
+    <button id="btn-clean" onclick="toggleClean()">🎬 录屏纯净模式</button>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // Coordinate mapping: MuJoCo (+x forward, +y left, +z up) -> Three.js (+z forward, +x right? Wait: right-handed!)
+    // Exact right-handed map: Three.x = -MuJoCo.y (right), Three.y = MuJoCo.z (up), Three.z = MuJoCo.x (forward)
+    // Check cross product: Three.x × Three.y = (-y) × (z) = -x? Wait:
+    // Let Three.x = MuJoCo.y (left), Three.y = MuJoCo.z (up), Three.z = MuJoCo.x (forward):
+    // e_x × e_y = (0,1,0) × (0,0,1) = (1,0,0) = e_z! EXACT RIGHT-HANDED ROTATION!
+    function mj2three(p) {
+      return new THREE.Vector3(p[1], p[2], p[0]);
+    }
+
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.02, 10);
+    camera.position.set(-0.22, 0.24, 0.44);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.125, 0.01);
+    controls.enableDamping = true;
+    controls.minDistance = 0.22;
+    controls.maxDistance = 1.2;
+    controls.maxPolarAngle = Math.PI * 0.49;
+
+    // Warm soft studio lighting
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.15));
+    const keyLight = new THREE.DirectionalLight(0xfff8f0, 1.25);
+    keyLight.position.set(0.5, 0.9, 0.7);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.65);
+    rimLight.position.set(-0.6, 0.5, -0.5);
+    scene.add(rimLight);
+
+    // Desk plane
+    const desk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.45, 0.014, 64),
+      new THREE.MeshStandardMaterial({ color: 0xf1e5d1, roughness: 0.75, metalness: 0.02 })
+    );
+    desk.position.y = -0.007;
+    desk.receiveShadow = true;
+    scene.add(desk);
+
+    // Materials (toggle opacity in X-Ray mode)
+    const plushMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, roughness: 0.92, metalness: 0.0, transparent: true, opacity: 1.0
+    });
+    const blushMat = new THREE.MeshStandardMaterial({
+      color: 0xffb3c6, roughness: 0.8, transparent: true, opacity: 0.95
+    });
+    const eyeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x2268c8, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.08
+    });
+    const eyeHighlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const mouthMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.5 });
+
+    // Root robot hierarchy matching exact MuJoCo frames (Three.x = MJ.y, Three.y = MJ.z, Three.z = MJ.x)
+    const robotRoot = new THREE.Group();
+    scene.add(robotRoot);
+
+    // Torso (fixed on desk)
+    const torsoMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 28), plushMat);
+    torsoMesh.scale.set(0.058, 0.049, 0.052);
+    torsoMesh.position.set(0, 0.050, 0);
+    torsoMesh.castShadow = true;
+    robotRoot.add(torsoMesh);
+
+    // Cute seated paws
+    for (const s of [-1, 1]) {
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), plushMat);
+      paw.scale.set(0.017, 0.015, 0.022);
+      paw.position.set(s * 0.036, 0.017, 0.038);
+      paw.castShadow = true;
+      robotRoot.add(paw);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), plushMat);
+      hand.scale.set(0.014, 0.013, 0.016);
+      hand.position.set(s * 0.048, 0.068, 0.028);
+      robotRoot.add(hand);
+    }
+    // Cinnamon-roll tail
+    const tail = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.008, 14, 28), plushMat);
+    tail.position.set(0, 0.030, -0.055);
+    tail.rotation.y = Math.PI / 2;
+    robotRoot.add(tail);
+
+    // Yaw turntable group at z_yaw = 0.078m
+    const yawGroup = new THREE.Group();
+    yawGroup.position.set(0, 0.078, 0);
+    robotRoot.add(yawGroup);
+
+    // U-joint pitch & roll groups at z_u_local = 0.040m (world y = 0.118m)
+    const pitchGroup = new THREE.Group();
+    pitchGroup.position.set(0, 0.040, 0);
+    yawGroup.add(pitchGroup);
+
+    const rollGroup = new THREE.Group();
+    pitchGroup.add(rollGroup);
+
+    // Cinnamoroll wide rounded head (~118mm W x 82mm H x 86mm D)
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 32), plushMat);
+    headMesh.scale.set(0.060, 0.042, 0.044);
+    headMesh.position.set(0, 0.040, 0.006);
+    headMesh.castShadow = true;
+    headMesh.name = 'cinnamoroll_head';
+    rollGroup.add(headMesh);
+
+    // Facial features (+15° neutral upward tilt)
+    const faceGroup = new THREE.Group();
+    faceGroup.position.set(0, 0.038, 0.045);
+    faceGroup.rotation.x = -THREE.MathUtils.degToRad(15);
+    rollGroup.add(faceGroup);
+
+    for (const s of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 20), eyeMat);
+      eye.scale.set(0.0062, 0.0085, 0.0040);
+      eye.position.set(s * 0.023, 0.002, 0.002);
+      faceGroup.add(eye);
+
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0021, 12, 12), eyeHighlightMat);
+      glint.position.set(s * 0.023 + 0.0018, 0.0055, 0.0055);
+      faceGroup.add(glint);
+
+      const blush = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), blushMat);
+      blush.scale.set(0.0095, 0.0052, 0.003);
+      blush.position.set(s * 0.034, -0.008, -0.004);
+      faceGroup.add(blush);
+    }
+    // Cute small "ω" smile
+    for (const s of [-1, 1]) {
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.0048, 0.0012, 10, 20, Math.PI), mouthMat);
+      arc.position.set(s * 0.0046, -0.006, 0.003);
+      arc.rotation.z = Math.PI;
+      faceGroup.add(arc);
+    }
+
+    // Left & Right Big Floppy Ears (mounted on head at MJ y = ±0.056, z = 0.036)
+    function makeEar(sideSign) {
+      const pivot = new THREE.Group();
+      pivot.position.set(sideSign * 0.056, 0.036, 0.002);
+      const earMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.0175, 0.072, 12, 24), plushMat);
+      earMesh.scale.set(1.15, 1.0, 0.65);
+      earMesh.position.set(sideSign * 0.020, -0.044, -0.004);
+      earMesh.rotation.z = sideSign * 0.24;
+      earMesh.castShadow = true;
+      pivot.add(earMesh);
+      return pivot;
+    }
+    const earLeftPivot = makeEar(+1);
+    const earRightPivot = makeEar(-1);
+    rollGroup.add(earLeftPivot);
+    rollGroup.add(earRightPivot);
+
+    // Internal X-Ray linkage meshes (driven directly by MuJoCo world coordinates!)
+    const xrayGroup = new THREE.Group();
+    xrayGroup.visible = false;
+    scene.add(xrayGroup);
+
+    const hornMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.4, roughness: 0.3 });
+    const rodMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.6, roughness: 0.25 });
+    const jointMat = new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.3, roughness: 0.3 });
+
+    function makeCyl(r, mat) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), mat);
+      xrayGroup.add(m);
+      return m;
+    }
+    function placeCyl(mesh, p1, p2) {
+      const dir = new THREE.Vector3().subVectors(p2, p1);
+      const len = dir.length();
+      mesh.scale.set(1, Math.max(len, 1e-4), 1);
+      mesh.position.copy(p1).addScaledVector(dir, 0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    }
+    const cylHornL = makeCyl(0.0032, hornMat);
+    const cylHornR = makeCyl(0.0032, hornMat);
+    const cylRodL = makeCyl(0.0022, rodMat);
+    const cylRodR = makeCyl(0.0022, rodMat);
+    const ujointBall = new THREE.Mesh(new THREE.SphereGeometry(0.007, 16, 16), jointMat);
+    xrayGroup.add(ujointBall);
+
+    // Floating gaze target orb
+    const targetOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.012, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, transparent: true, opacity: 0.8 })
+    );
+    targetOrb.visible = false;
+    scene.add(targetOrb);
+
+    // WebSocket connection to live MuJoCo backend
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(`${proto}://${location.host}/ws`);
+    let latest = null;
+    let mouseTrack = true;
+    let xrayOn = false;
+    let abMode = 'true';
+
+    ws.onmessage = (ev) => {
+      latest = JSON.parse(ev.data);
+      const q = latest.q;
+
+      // Exact axis mapping from MuJoCo (+x fwd, +y left, +z up) to Three.js (+z fwd, +x left, +y up):
+      // MJ neck_yaw (+z) -> Three +y
+      yawGroup.rotation.y = q.yaw;
+      // MJ head_pitch (axis 0,-1,0 -> +q looks UP) -> Three -x (around +x=left, -x pitches +z UP toward +y!)
+      pitchGroup.rotation.x = -q.pitch;
+      // MJ head_roll (axis +1,0,0 -> +q tilts right, lifting left ear +y up) -> Three +z
+      rollGroup.rotation.z = q.roll;
+      // Ears: MJ ear_left (+q lifts left ear outward/upward around +x) -> Three +z
+      earLeftPivot.rotation.z = q.ear_l;
+      earRightPivot.rotation.z = -q.ear_r;
+
+      if (xrayOn && latest.linkage) {
+        const L = latest.linkage;
+        placeCyl(cylHornL, mj2three(L.horn_l_base), mj2three(L.horn_l_tip));
+        placeCyl(cylHornR, mj2three(L.horn_r_base), mj2three(L.horn_r_tip));
+        placeCyl(cylRodL, mj2three(L.horn_l_tip), mj2three(L.rod_l_top));
+        placeCyl(cylRodR, mj2three(L.horn_r_tip), mj2three(L.rod_r_top));
+        ujointBall.position.copy(mj2three(L.ujoint));
+      }
+
+      if (latest.has_target && !document.body.classList.contains('clean-mode')) {
+        targetOrb.visible = true;
+        targetOrb.position.copy(mj2three(latest.target_xyz));
+      } else {
+        targetOrb.visible = false;
+      }
+
+      // Telemetry HUD
+      const deg = 180 / Math.PI;
+      const tm = latest.telemetry;
+      document.getElementById('state-badge').textContent = `状态：${latest.state} · ${latest.ab_mode === 'true' ? '真闭环' : 'B 错时对照'}`;
+      document.getElementById('m-state').textContent = latest.state;
+      document.getElementById('m-yp').textContent = `${(q.yaw * deg).toFixed(1)}° / ${(q.pitch * deg).toFixed(1)}°`;
+      document.getElementById('m-roll').textContent = `${(q.roll * deg).toFixed(1)}°`;
+      document.getElementById('m-ears').textContent = `${(q.ear_l * deg).toFixed(0)}° / ${(q.ear_r * deg).toFixed(0)}°`;
+      document.getElementById('m-res').textContent = `${tm.residual_mm.toFixed(4)} mm`;
+      document.getElementById('m-tau').textContent = `${tm.peak_torque_mNm.toFixed(1)} mN·m`;
+      document.getElementById('m-etau').textContent = `${tm.ear_tau_mNm.toFixed(1)} mN·m`;
+      document.getElementById('m-earz').textContent = `${Math.min(tm.ear_l_tip_z_mm, tm.ear_r_tip_z_mm).toFixed(1)} mm`;
+      document.getElementById('m-temp').textContent = `${tm.servo_temp_c.toFixed(1)} °C`;
+    };
+
+    window.sendEv = (type, extra = {}) => {
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, ...extra }));
+    };
+    window.toggleMouseTrack = () => {
+      mouseTrack = !mouseTrack;
+      const b = document.getElementById('btn-track');
+      b.classList.toggle('active', mouseTrack);
+      b.textContent = mouseTrack ? '👀 鼠标注视：开' : '👀 鼠标注视：关';
+      if (!mouseTrack) sendEv('clear_target');
+    };
+    window.toggleXray = () => {
+      xrayOn = !xrayOn;
+      xrayGroup.visible = xrayOn;
+      plushMat.opacity = xrayOn ? 0.28 : 1.0;
+      document.getElementById('btn-xray').classList.toggle('active', xrayOn);
+    };
+    window.toggleAB = () => {
+      abMode = abMode === 'true' ? 'shifted' : 'true';
+      sendEv('set_ab_mode', { mode: abMode });
+      const b = document.getElementById('btn-ab');
+      b.classList.toggle('active', abMode === 'shifted');
+      b.textContent = abMode === 'true' ? '🧪 模式 A：真实闭环' : '🧪 模式 B：4s 错时盲测';
+    };
+    window.toggleClean = () => {
+      const clean = document.body.classList.toggle('clean-mode');
+      document.getElementById('btn-clean').classList.toggle('active', clean);
+    };
+
+    // Mouse move -> send virtual gaze target in front of Cinnamoroll; Click on head -> PAT_HEAD!
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let lastMoveSent = 0;
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!mouseTrack) return;
+      const now = performance.now();
+      if (now - lastMoveSent < 60) return;
+      lastMoveSent = now;
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+      // Map screen pointer to a target point 0.55m in front of Cinnamoroll
+      // Note: screen right (+nx) corresponds to Cinnamoroll's right (-MJ y)
+      const mjY = -nx * 0.42;
+      const mjZ = 0.22 + ny * 0.28;
+      sendEv('gaze_target', { x: 0.55, y: mjY, z: Math.max(0.08, mjZ) });
+    });
+
+    renderer.domElement.addEventListener('click', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(headMesh, false);
+      if (hits.length > 0) sendEv('pat_head');
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

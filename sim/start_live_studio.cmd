@@ -1,0 +1,3 @@
+@echo off
+echo Starting Cinnamoroll 5-DoF MuJoCo Live Studio at http://127.0.0.1:8788 ...
+wsl -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/Workspace/01_Projects/玩偶/sim/live_studio' && ~/venvs/cinnamoroll-sim/bin/python server.py"
