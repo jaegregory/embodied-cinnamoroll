@@ -1,0 +1,21 @@
+# Third-party skill repo & local venv (managed separately)
+cad/cad-operations-skill/
+.agents/
+cad/.agents/
+
+# Python / build / OS caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+.DS_Store
+Thumbs.db
+
+# Heavy temporary CAD/sim artifacts (keep versioned specs & curated exports)
+*.tmp
+~$*
+*.SLDPRT.~*
+*.SLDASM.~*
+*.SLDDRW.~*
+cad/workspace/.cad-checkpoints/
