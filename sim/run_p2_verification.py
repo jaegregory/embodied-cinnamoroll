@@ -148,24 +148,39 @@ def run_case_yaw(xml_path: Path, geom: NeckGeometry) -> dict:
 
 
 def run_case_ear_sweep(xml_path: Path, geom: NeckGeometry) -> dict:
+    """Case 3: Smooth finite-jerk ear flutter (anti-phase + droop) at worst downward tilt.
+
+    Gate-02 rule: forbid 2.2 Hz step; keep repeated ear torque <= 0.0735 / 1.5 = 0.049 N·m
+    (SCS0009 official rated torque = 0.0735 N·m), and log neck roll coupling torque.
+    """
     model = mujoco.MjModel.from_xml_path(str(xml_path))
     data = mujoco.MjData(model)
     dt = model.opt.timestep
 
     min_ear_z_mm = 999.0
     max_ear_tau = 0.0
+    max_neck_coupling_tau = 0.0
     max_res = 0.0
     ear_desk_contacts = 0
 
-    for k in range(int(round(2.5 / dt))):
+    for k in range(int(round(3.0 / dt))):
         t = k * dt
-        # Worst downward pitch (-15 deg) + Roll (+15 deg) while flapping & drooping ears
-        s = min_jerk(t / 0.6)
+        # Worst downward pitch (-15 deg) + Roll (+15 deg) with smooth minimum-jerk ramp
+        s = min_jerk(t / 0.8)
         p_des = math.radians(-15.0) * s
         r_des = math.radians(15.0) * s
         th_l, th_r = neck_ik_rad(p_des, r_des, geom)
-        ear_l = math.radians(15.0 + 35.0 * math.sin(2.0 * math.pi * 2.2 * t))
-        ear_r = math.radians(-18.0)  # worst right ear droop on tilted-right side!
+
+        # Smooth C2-continuous finite-jerk anti-phase ear wave (0.4..2.0s) -> smooth droop (2.0..2.8s)
+        if t < 2.0:
+            env = min_jerk((t - 0.4) / 0.5) * (1.0 - min_jerk((t - 1.5) / 0.5))
+            ear_l = math.radians(10.0) * s + math.radians(22.0) * env * math.sin(2.0 * math.pi * 1.1 * (t - 0.4))
+            ear_r = math.radians(10.0) * s - math.radians(22.0) * env * math.sin(2.0 * math.pi * 1.1 * (t - 0.4))
+        else:
+            s_droop = min_jerk((t - 2.0) / 0.7)
+            ear_l = math.radians(10.0) * (1.0 - s_droop)
+            ear_r = math.radians(10.0) + (math.radians(-18.0) - math.radians(10.0)) * s_droop
+
         data.ctrl[:] = [0.0, th_l, th_r, ear_l, ear_r]
         mujoco.mj_step(model, data)
 
@@ -173,6 +188,7 @@ def run_case_ear_sweep(xml_path: Path, geom: NeckGeometry) -> dict:
         z_r = float(data.site("ear_right_tip").xpos[2]) * 1e3
         min_ear_z_mm = min(min_ear_z_mm, z_l, z_r)
         max_ear_tau = max(max_ear_tau, abs(float(data.actuator_force[3])), abs(float(data.actuator_force[4])))
+        max_neck_coupling_tau = max(max_neck_coupling_tau, abs(float(data.actuator_force[1])), abs(float(data.actuator_force[2])))
         rl, rr = get_loop_residuals_mm(model, data)
         max_res = max(max_res, rl, rr)
 
@@ -188,6 +204,9 @@ def run_case_ear_sweep(xml_path: Path, geom: NeckGeometry) -> dict:
         "min_ear_tip_height_mm": round(min_ear_z_mm, 2),
         "ear_desk_contact_steps": ear_desk_contacts,
         "peak_ear_servo_tau_Nm": round(max_ear_tau, 4),
+        "scs0009_rated_limit_1_5x_Nm": 0.049,
+        "ear_within_rated_margin": max_ear_tau <= 0.049,
+        "peak_neck_roll_coupling_tau_Nm": round(max_neck_coupling_tau, 4),
         "peak_residual_mm": round(max_res, 4),
     }
 
@@ -237,8 +256,8 @@ def run_case_sustained_thermal(xml_path: Path, geom: NeckGeometry) -> dict:
         thermal_curves[name] = temps.tolist()
         t_30min[name] = round(float(temps[-1]), 2)
 
-    # Power bus sag check: 5 servos simultaneous transient (~2.2 A peak) over R_path = 0.25 Ohm
-    r_path = 0.25
+    # Power bus sag check (Gate-02 fix): low-impedance star bus R_path = 0.12 Ohm + 6V/8A buck
+    r_path = 0.12
     i_peak_bus = 2.2
     v_sag = i_peak_bus * r_path
 
@@ -250,18 +269,22 @@ def run_case_sustained_thermal(xml_path: Path, geom: NeckGeometry) -> dict:
         "estimated_winding_current_A": round(i_motor, 3),
         "estimated_power_loss_per_servo_W": round(p_loss, 3),
         "temp_after_30min_C": t_30min,
+        "bus_r_path_ohm": r_path,
         "bus_voltage_under_2_2A_peak_V": round(v_src - v_sag, 2),
+        "bus_sag_le_0_5V_passed": v_sag <= 0.5,
+        "stall_current_arithmetic_upper_bound_A": 5.6,
         "t_min": t_min.tolist(),
         "thermal_curves": thermal_curves,
     }
 
 
 def run_case_push(desk_friction: float, geom: NeckGeometry) -> dict:
-    """Case 5: Free-standing Cinnamoroll horizontal push ramp at z~180 mm."""
+    """Case 5: Free-standing Cinnamoroll horizontal push ramp applied at EXACT z=180 mm (push_top_point)."""
     xml_str = generate_mjcf(free_base=True, head_core_mass=0.190, ear_mass=0.025, desk_friction=desk_friction)
     model = mujoco.MjModel.from_xml_string(xml_str)
     data = mujoco.MjData(model)
     dt = model.opt.timestep
+    total_mass_kg = float(np.sum(model.body_mass))
 
     th_l, th_r = neck_ik_rad(0.0, 0.0, geom)
     # Settle for 0.3s
@@ -271,24 +294,31 @@ def run_case_push(desk_friction: float, geom: NeckGeometry) -> dict:
 
     x0 = float(data.qpos[0])
     head_id = model.body("head").id
+    push_pt_z_mm = float(data.site("push_top_point").xpos[2]) * 1e3
     f_first_slip = None
     f_first_tilt = None
 
-    # Ramp horizontal +x push force on head center/top (0 -> 4.5 N over 4.5 s)
+    # Ramp horizontal +x push force applied EXACTLY at push_top_point (z~180mm) via mj_applyFT
     f_hist, dx_hist, tilt_hist = [], [], []
+    zero_trq = np.zeros(3, dtype=float)
     for k in range(int(round(4.5 / dt))):
         t = k * dt
         f_push = 1.0 * t  # 1 N/s quasi-static ramp
         data.ctrl[:] = [0.0, th_l, th_r, 0.0, 0.0]
-        data.xfrc_applied[:] = 0.0
-        # Apply horizontal +x force at head body (approx z=0.16..0.18m)
-        data.xfrc_applied[head_id, 0] = f_push
+        data.qfrc_applied[:] = 0.0
+        pt_world = data.site("push_top_point").xpos.copy()
+        mujoco.mj_applyFT(
+            model, data,
+            np.array([f_push, 0.0, 0.0], dtype=float),
+            zero_trq,
+            pt_world,
+            head_id,
+            data.qfrc_applied,
+        )
         mujoco.mj_step(model, data)
 
         dx_mm = abs(float(data.qpos[0]) - x0) * 1e3
-        # Compute torso tilt angle from quaternion w,x,y,z in qpos[3:7]
         qw, qx, qy, qz = data.qpos[3:7]
-        # World z component of body local z-axis: 1 - 2*(qx^2 + qy^2)
         cos_tilt = max(-1.0, min(1.0, 1.0 - 2.0 * (qx * qx + qy * qy)))
         tilt_deg = math.degrees(math.acos(cos_tilt))
 
@@ -304,8 +334,16 @@ def run_case_push(desk_friction: float, geom: NeckGeometry) -> dict:
         if tilt_deg >= 25.0 or dx_mm >= 40.0:
             break
 
+    # Theoretical static reconciliation: W * front_margin(52mm) / push_height(180mm)
+    theo_tip_n = total_mass_kg * 9.81 * 0.052 / (push_pt_z_mm * 1e-3)
+    theo_slip_n = total_mass_kg * 9.81 * desk_friction
+
     return {
+        "model_total_mass_kg": round(total_mass_kg, 4),
+        "push_point_height_mm": round(push_pt_z_mm, 1),
         "desk_friction_mu": desk_friction,
+        "theoretical_static_slip_N": round(theo_slip_n, 2),
+        "theoretical_static_tip_N": round(theo_tip_n, 2),
         "critical_slip_force_N": f_first_slip,
         "critical_tilt_force_N": f_first_tilt,
         "first_mode": "slip" if (f_first_slip is not None and (f_first_tilt is None or f_first_slip < f_first_tilt)) else "tip",
@@ -344,6 +382,8 @@ def main() -> None:
             "closed_loop_residual_le_0_5mm": c2_2ms["peak_residual_mm"] <= 0.5 and c2_1ms["peak_residual_mm"] <= 0.5,
             "step_halving_force_diff_le_5pct": step_half_diff_pct <= 5.0,
             "ear_zero_desk_collision_at_worst_tilt": c3["ear_desk_contact_steps"] == 0,
+            "ear_torque_within_scs0009_rated_1_5x": c3["ear_within_rated_margin"],
+            "bus_voltage_sag_le_0_5V": c4["bus_sag_le_0_5V_passed"],
         },
         "case1_yaw_pm40": c1,
         "case2_diagonal_p30_r15_worst": {

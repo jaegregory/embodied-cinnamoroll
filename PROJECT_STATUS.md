@@ -5,14 +5,26 @@
 ---
 
 ## 1. 当前阶段
-- **阶段**：**Phase 2 数字验证全链路（P1 布局/BOM + P2 闭链/热/受推 + P3 视觉/自噪 + 实时 Three.js 预览）已完成，并已上线 GitHub 公开仓库 `https://github.com/jaegregory/embodied-cinnamoroll`！**
-- **下一步重点**：由本地 GPT Plus 单轮完成 **Gate 2 审查**（`handoff/GATE-02_FOR_GPT.md` → `GATE-02_GPT_REVIEW.md`），放行后立即推进 **SOLIDWORKS 2026 3D 骨架出模 + P4 五人无声盲测 + ¥390 单轴先验台架实测**。
+- **阶段**：**Gate-02 有条件通过！R1 26 件参数化 STEP 三维骨架总成已产出，且 Gate-02 指出的规格书、压降、耳轴力矩与 180mm 推力点全部完成代码与仿真闭环修复，已推送至 GitHub `https://github.com/jaegregory/embodied-cinnamoroll`。**
+- **下一步重点**：
+  1. **外观升级（可选立即执行）**：把 Prompt A 发给 GPT 重写 `sim/live_studio/index.html` 的玉桂狗 3D 造型与毛绒质感（提升视觉与社媒展示效果）；
+  2. **SOLIDWORKS 2026 验证件导入**：按 `cad/workspace/gate02_core/README.md` 打开空 SOLIDWORKS 2026 执行 `make_parts.py --sw` 检查首件实体与壁厚；
+  3. **¥390 单轴先验台架**：先向飞特供应商核实 `ST-3032-C001` 与 `SCS0009` 精确后缀/图纸/线序后购入各 1 颗 + `FE-URT-1`，实测噪声/温升/速度-扭矩；
+  4. **P4 无声盲测**：用 `http://127.0.0.1:8788/` 录两段 60s 无 HUD 对比视频（模式 A 真闭环 vs 模式 B 4s 错时）找 ≥5 名陌生受试者盲评。
 
 ---
 
 ## 2. 已完成事项与实测验证
-1. **ADR-001 架构冻结（Phase 2 数字验证基线）**：
-   - `docs/adr/ADR-001_cinnamoroll_v1_architecture.md`：固化 Gate 1 审查结论 + 玉桂狗 200 mm 坐姿五轴拓扑（下层独立 Yaw 轴承 + 上层中央十字铰 2-RUS 双推杆 Pitch/Roll + 头部两侧 2-DoF 轻量化大耳朵；随头单眼蓝瞳相机 + 固定躯干三麦 + 头顶/背部触摸）。
+1. **ADR-002 & Gate-02 审查闭环（2026-12-18）**：
+   - `handoff/GATE-02_GPT_REVIEW.md` + `docs/adr/ADR-002_gate02_mechanical_and_drive_freeze.md`：采纳**偏置 m0.8 24T/36T 齿轮副保 Ø10 中央过线孔**、**头侧 2-DoF 大耳严格限平滑力矩 ≤0.049 N·m**、**有条件放行 ¥390 单轴台架 + R1 三维验证件 + P4 盲测**（整机采购继续暂缓）。
+   - **已落地的 4 项 Gate-02 纠偏与复跑实测（MuJoCo 4.2.0 全绿）**：
+     - BOM 修正：`ST-3032-C001` 全长 `32×12×27.5 mm`、`SCS0009` 碳膜电位器/额定 `0.0735 N·m`、电源升级 6V/8A 限流 + `R_path=0.12 Ω`（2.2 A 压降至 **`5.74 V`**，满足 ≤0.5 V 压降）；
+     - Case 3 耳部改为 C² 连续 1.1 Hz 反相波 + 平滑下垂：峰值耳轴力矩从 `0.141 N·m` 降至 **`0.0127 N·m`**（< `0.049 N·m` 1.5× 额定限值），颈部横滚耦合仅 `0.029 N·m`，0 碰撞；
+     - Case 5 改用 `mj_applyFT` 精确施加于 `z = 180 mm` 顶点：`model_total_mass = 0.746 kg`，理论静倾覆 **`2.12 N`** vs MuJoCo 实测 **`2.13 N`**（0.5% 吻合，彻底消除原 CoM `154 mm` 推力点偏差）；
+     - P3 补测 `0.35 m` 精确近场边界目标：右眼 FOV 可见，稳态脸朝向误差 **`1.45°`**。
+2. **R1 26 件参数化三维内骨架 STEP 验证包（GPT 产出，已纳管 Git）**：
+   - `cad/workspace/gate02_core/`（含 `build.cjs`、`make_parts.py`、`sweep.py`、`README.md` 及 `step/00_NEUTRAL.step` + 26 个独立 STEP 零件，已将 `node_modules`/`com_runtime`/`history`/`*.zip` 排除在 `.gitignore` 外）。
+   - 27 个 STEP 全通过 OpenCascade.js 几何回读，中位 0 体积重叠，1,426 姿态叉架最小分离量 `0.842 mm`。
 2. **Phase 2 第一优先级几何与静动力学算例**：
    - `sim/phase2_neck_feasibility.py`、`sim/outputs/neck_feasibility_report.json`、`sim/outputs/cinnamoroll_neck_feasibility_map.png`。
    - 发现并解决 V0 死点（`min_lever_arm_ratio: 0.03 → 0.757`）与球头卡死（改为 **Y 轴穿销鱼眼轴承**，`40.86° → 15.8°`）；验证 `+15°` 中性面仰角让 0.35–1.20 m 注视全段落入可行域。

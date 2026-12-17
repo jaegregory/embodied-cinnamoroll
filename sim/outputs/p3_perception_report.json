@@ -7,6 +7,13 @@
   "gaze_and_touch_scenarios": {
     "input_source": "virtual_eye_cam + injected_target_trajectory",
     "settled_targets": {
+      "front_near_boundary_0.35m": {
+        "visible": true,
+        "u_norm": -0.071,
+        "v_norm": 0.008,
+        "face_err_deg": 1.45,
+        "depth_m": 0.461
+      },
       "left_near_0.40m": {
         "visible": true,
         "u_norm": -0.017,

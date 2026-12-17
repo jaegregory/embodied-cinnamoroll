@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "replicad": "1.2.2",
+    "replicad-opencascadejs": "1.2.1"
+  }
+}

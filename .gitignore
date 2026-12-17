@@ -1,8 +1,12 @@
-# Third-party skill repo, study OSS repos & local venv (managed separately)
+# Third-party skill repo, study OSS repos & local venv/node/runtime caches (managed separately)
 cad/cad-operations-skill/
 references_oss/
 .agents/
 cad/.agents/
+**/node_modules/
+cad/workspace/gate02_core/com_runtime/
+cad/workspace/gate02_core/history/
+cad/workspace/gate02_core/GATE02_R1.zip
 
 # Python / build / OS caches
 __pycache__/

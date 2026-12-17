@@ -1,0 +1,1021 @@
+{
+  "input_sha256": "bfb6a62288b42563d6b4a3a8ce6fc768b01143bcdcd94fe0abb8536afba45907",
+  "generator_sha256": "449480cc1735c3db277aba48192281a1786da4d0308cf84c377560cde0a55f78",
+  "parameters": {
+    "Total_Seated_Height": 200,
+    "Base_Width_Y": 116,
+    "Base_Depth_X": 104,
+    "Base_Pad_Thickness": 10,
+    "Torso_Max_Height": 105,
+    "Yaw_Bearing_OD": 42,
+    "Yaw_Bearing_ID": 30,
+    "Yaw_Bearing_Height": 7,
+    "Yaw_Bearing_Center_Z": 51.5,
+    "Yaw_Turntable_Top_Z": 59,
+    "UJoint_Center_Z": 118,
+    "Center_Hollow_Cable_ID": 10,
+    "Neck_Attach_Fwd_a": 18,
+    "Neck_Attach_Lat_b": 18,
+    "Neck_Attach_Height_hu": 0,
+    "Neck_Horn_Radius_r": 20,
+    "Neck_Servo_Depth_hs": 44,
+    "Neck_Pushrod_Length_L": 44,
+    "Neck_Servo_Shaft_X": -2,
+    "Neck_Servo_Shaft_Z": 74,
+    "Rod_End_Bore_Axis": 90,
+    "Head_Width_Y": 118,
+    "Head_Height_Z": 82,
+    "Head_Depth_X": 86,
+    "Head_Shell_Wall": 2,
+    "Face_Neutral_Tilt": 15,
+    "Eye_Center_Z": 155,
+    "Eye_Lateral_Offset": 24,
+    "Cam_Aperture_Dia": 8.5,
+    "Ear_Root_Lat_Y": 56,
+    "Ear_Root_Z": 154,
+    "Ear_Length": 100,
+    "Ear_Max_Width": 38,
+    "Mic_Shoulder_Y": 42,
+    "Mic_Shoulder_Z": 72,
+    "Mic_Front_X": 48,
+    "Mic_Front_Z": 58,
+    "Plush_Seam_Allowance": 6
+  },
+  "units": "mm",
+  "kernel": "replicad-opencascadejs",
+  "records": [
+    {
+      "file": "01_yaw_seat.step",
+      "role": "stationary, bottom shoulder",
+      "sha256": "7846409a5b08ad95910f8c5891eec33e06356deb53a3e41a09c94ef9fb147e43",
+      "solids": 1,
+      "volume_mm3": 10988.541047011055,
+      "bounds_mm": [
+        [
+          -30,
+          -30,
+          46
+        ],
+        [
+          30,
+          30,
+          53.5
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 10988.541047011497,
+        "bounds_mm": [
+          [
+            -30,
+            -30,
+            46
+          ],
+          [
+            30,
+            30,
+            53.5
+          ]
+        ]
+      },
+      "relative_volume_error": 4.0190073491430667e-14
+    },
+    {
+      "file": "02_outer_keeper.step",
+      "role": "counterbore for low-head M2.5, measure head",
+      "sha256": "80421645b1ef00e3136fb6a11e03e12e6a8d7742debd7edab7be6f73814e7b80",
+      "solids": 1,
+      "volume_mm3": 3145.7851089860137,
+      "bounds_mm": [
+        [
+          -30,
+          -30,
+          53.5
+        ],
+        [
+          30,
+          30,
+          55.7
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 3145.7851089863084,
+        "bounds_mm": [
+          [
+            -30,
+            -30,
+            53.5
+          ],
+          [
+            30,
+            30,
+            55.7
+          ]
+        ]
+      },
+      "relative_volume_error": 9.370282327836321e-14
+    },
+    {
+      "file": "03_bearing_REF.step",
+      "role": "6806 envelope only",
+      "sha256": "aa89c6bb136e3ddbd20c9f4a0f318d1e57ea1e22d5875d364d0599e821e62cee",
+      "solids": 1,
+      "volume_mm3": 4750.0880922277665,
+      "bounds_mm": [
+        [
+          -21,
+          -21,
+          48
+        ],
+        [
+          21,
+          21,
+          55
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 4750.088092227869,
+        "bounds_mm": [
+          [
+            -21,
+            -21,
+            48
+          ],
+          [
+            21,
+            21,
+            55
+          ]
+        ]
+      },
+      "relative_volume_error": 2.1538326677728037e-14
+    },
+    {
+      "file": "04_hollow_table.step",
+      "role": "rotor with journal, central cable passage, pilot and bracket pattern",
+      "sha256": "e4bcfc40ce5964205acfd1e57f0d2491f778f562294ee747651c441e69c0945d",
+      "solids": 1,
+      "volume_mm3": 19415.15820979458,
+      "bounds_mm": [
+        [
+          -38,
+          -38,
+          40
+        ],
+        [
+          38,
+          38,
+          59
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 19415.158209795318,
+        "bounds_mm": [
+          [
+            -38,
+            -38,
+            40
+          ],
+          [
+            38,
+            38,
+            59
+          ]
+        ]
+      },
+      "relative_volume_error": 3.7969627442180354e-14
+    },
+    {
+      "file": "05_inner_spacer.step",
+      "role": "inner clamp, shim to actual bearing",
+      "sha256": "04eabc321d18d0cda1883a47dd586b2bdb840a341e6386613441e1e5e9fdd3f5",
+      "solids": 1,
+      "volume_mm3": 2070.7619480577932,
+      "bounds_mm": [
+        [
+          -16.6,
+          -16.6,
+          44.8
+        ],
+        [
+          16.6,
+          16.6,
+          48
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 2070.7619480578715,
+        "bounds_mm": [
+          [
+            -16.6,
+            -16.6,
+            44.8
+          ],
+          [
+            16.6,
+            16.6,
+            48
+          ]
+        ]
+      },
+      "relative_volume_error": 3.774758283725532e-14
+    },
+    {
+      "file": "06_yaw_36T.step",
+      "role": "driven, validate runout",
+      "sha256": "6d11da8aca5961a91a7a67221583daec06e53ce464bf45ccffa09cd7edef33dd",
+      "solids": 1,
+      "volume_mm3": 2113.0665562758245,
+      "bounds_mm": [
+        [
+          -15.200000000000001,
+          -15.200000000000001,
+          39.8
+        ],
+        [
+          15.200000000000001,
+          15.200000000000001,
+          44.80000000000016
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 2113.0665562756853,
+        "bounds_mm": [
+          [
+            -15.2,
+            -15.2,
+            39.8
+          ],
+          [
+            15.2,
+            15.2,
+            44.8
+          ]
+        ]
+      },
+      "relative_volume_error": 6.583622536027178e-14
+    },
+    {
+      "file": "07_yaw_24T.step",
+      "role": "driver, provisional blank bore",
+      "sha256": "346ffe22be9e88915e9cb9c8cd1fdb5d6ba26587e4d540ea8be9082ae9d7d765",
+      "solids": 1,
+      "volume_mm3": 1267.1159238948678,
+      "bounds_mm": [
+        [
+          -10.341646532077787,
+          -34.34164653207779,
+          39.79999999999978
+        ],
+        [
+          10.341646532077787,
+          -13.658353467922213,
+          44.8
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 1267.11592389594,
+        "bounds_mm": [
+          [
+            -10.341646532073046,
+            -34.34164653207258,
+            39.8
+          ],
+          [
+            10.341646532078531,
+            -13.658353467919701,
+            44.8
+          ]
+        ]
+      },
+      "relative_volume_error": 8.462119893692943e-13
+    },
+    {
+      "file": "11_rod_R.step",
+      "role": "M2 pilot each end, set effective length in a jig",
+      "sha256": "e02be39640a3524413c61eded113402afc9dc8430da95027bb40e696b4b9ce59",
+      "solids": 1,
+      "volume_mm3": 296.5663464988764,
+      "bounds_mm": [
+        [
+          16,
+          -20,
+          83
+        ],
+        [
+          20,
+          -16,
+          109
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 296.5663464988822,
+        "bounds_mm": [
+          [
+            16,
+            -20,
+            83
+          ],
+          [
+            20,
+            -16,
+            109
+          ]
+        ]
+      },
+      "relative_volume_error": 1.9539925233402755e-14
+    },
+    {
+      "file": "16_eye_R_low_REF.step",
+      "role": "purchased spherical housing, schematic minor diameter",
+      "sha256": "325ca03b6869016a9b71a881ac9a7352087727714a9dde0112d2e480e405c393",
+      "solids": 1,
+      "volume_mm3": 160.959211625429,
+      "bounds_mm": [
+        [
+          13.9999999,
+          -20.85,
+          69.9999999
+        ],
+        [
+          22.0000001,
+          -15.15,
+          89
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 160.95921162543655,
+        "bounds_mm": [
+          [
+            13.9999999,
+            -20.85,
+            69.9999999
+          ],
+          [
+            22.0000001,
+            -15.15,
+            89
+          ]
+        ]
+      },
+      "relative_volume_error": 4.707345624410664e-14
+    },
+    {
+      "file": "17_ball_R_low_REF.step",
+      "role": "bearing inner, through pin Y",
+      "sha256": "dae16a531ec433679cabcb9620cacd037286d1c70a37dc3ee951262f7e45cb6d",
+      "solids": 1,
+      "volume_mm3": 72.30166147412226,
+      "bounds_mm": [
+        [
+          15.2,
+          -20.8,
+          71.2
+        ],
+        [
+          20.8,
+          -15.2,
+          76.8
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 72.30166147411728,
+        "bounds_mm": [
+          [
+            15.2,
+            -20.8,
+            71.2
+          ],
+          [
+            20.8,
+            -15.2,
+            76.8
+          ]
+        ]
+      },
+      "relative_volume_error": 6.88338275267597e-14
+    },
+    {
+      "file": "16_eye_R_high_REF.step",
+      "role": "purchased spherical housing, schematic minor diameter",
+      "sha256": "5b6d4191b6a425bdfe5a400dff246674f86dd193988268c52f2576b693110dc2",
+      "solids": 1,
+      "volume_mm3": 160.9603045739163,
+      "bounds_mm": [
+        [
+          13.9999999,
+          -20.85,
+          103
+        ],
+        [
+          22.0000001,
+          -15.15,
+          122.0000001
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 160.96030457377495,
+        "bounds_mm": [
+          [
+            13.9999999,
+            -20.85,
+            103
+          ],
+          [
+            22.0000001,
+            -15.15,
+            122.0000001
+          ]
+        ]
+      },
+      "relative_volume_error": 8.780753901760363e-13
+    },
+    {
+      "file": "17_ball_R_high_REF.step",
+      "role": "bearing inner, through pin Y",
+      "sha256": "ca6da3c2145fe93058b693082c3527cdb7ecde7f343ff4efdf8fc8645e1b7515",
+      "solids": 1,
+      "volume_mm3": 72.30166147412227,
+      "bounds_mm": [
+        [
+          15.2,
+          -20.8,
+          115.2
+        ],
+        [
+          20.8,
+          -15.2,
+          120.8
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 72.30166147411728,
+        "bounds_mm": [
+          [
+            15.2,
+            -20.8,
+            115.2
+          ],
+          [
+            20.8,
+            -15.2,
+            120.8
+          ]
+        ]
+      },
+      "relative_volume_error": 6.894484982922222e-14
+    },
+    {
+      "file": "12_horn_R.step",
+      "role": "20 mm rocker, pilot only",
+      "sha256": "2825237a94f8ebfd349f9090596066af7fcfc2431facbce70595145865df2a07",
+      "solids": 1,
+      "volume_mm3": 334.95680941429885,
+      "bounds_mm": [
+        [
+          -7,
+          -23,
+          69
+        ],
+        [
+          21.5,
+          -21,
+          79
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 334.9568094142963,
+        "bounds_mm": [
+          [
+            -7,
+            -23,
+            69
+          ],
+          [
+            21.5,
+            -21,
+            79
+          ]
+        ]
+      },
+      "relative_volume_error": 7.66053886991358e-15
+    },
+    {
+      "file": "11_rod_L.step",
+      "role": "M2 pilot each end, set effective length in a jig",
+      "sha256": "4ee9030acf620b3e8902507ccf8ad1094e9ae065fb40030ae415c47770183c9b",
+      "solids": 1,
+      "volume_mm3": 296.5663464988764,
+      "bounds_mm": [
+        [
+          16,
+          16,
+          83
+        ],
+        [
+          20,
+          20,
+          109
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 296.5663464988822,
+        "bounds_mm": [
+          [
+            16,
+            16,
+            83
+          ],
+          [
+            20,
+            20,
+            109
+          ]
+        ]
+      },
+      "relative_volume_error": 1.9539925233402755e-14
+    },
+    {
+      "file": "16_eye_L_low_REF.step",
+      "role": "purchased spherical housing, schematic minor diameter",
+      "sha256": "da8b433a1251828501983c1a51db4d11f10deeb80edf9439928de9d390dc8e54",
+      "solids": 1,
+      "volume_mm3": 160.9592116254378,
+      "bounds_mm": [
+        [
+          13.9999999,
+          15.15,
+          69.9999999
+        ],
+        [
+          22.0000001,
+          20.85,
+          89
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 160.95921162543658,
+        "bounds_mm": [
+          [
+            13.9999999,
+            15.15,
+            69.9999999
+          ],
+          [
+            22.0000001,
+            20.85,
+            89
+          ]
+        ]
+      },
+      "relative_volume_error": 7.549516567451064e-15
+    },
+    {
+      "file": "17_ball_L_low_REF.step",
+      "role": "bearing inner, through pin Y",
+      "sha256": "eee4326ca67bf6f752c2860e19845ebeb281cf5bd7ef85b119e45a0343f9e611",
+      "solids": 1,
+      "volume_mm3": 72.30166147411978,
+      "bounds_mm": [
+        [
+          15.2,
+          15.2,
+          71.2
+        ],
+        [
+          20.8,
+          20.8,
+          76.8
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 72.3016614741127,
+        "bounds_mm": [
+          [
+            15.2,
+            15.2,
+            71.2
+          ],
+          [
+            20.8,
+            20.8,
+            76.8
+          ]
+        ]
+      },
+      "relative_volume_error": 9.792167077193881e-14
+    },
+    {
+      "file": "16_eye_L_high_REF.step",
+      "role": "purchased spherical housing, schematic minor diameter",
+      "sha256": "ccd87d24136d764a3913e6551a33d7da5b9beeddbc3e7dae16075f3ffc23c8c9",
+      "solids": 1,
+      "volume_mm3": 160.9603045739163,
+      "bounds_mm": [
+        [
+          13.9999999,
+          15.15,
+          103
+        ],
+        [
+          22.0000001,
+          20.85,
+          122.0000001
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 160.96030457377492,
+        "bounds_mm": [
+          [
+            13.9999999,
+            15.15,
+            103
+          ],
+          [
+            22.0000001,
+            20.85,
+            122.0000001
+          ]
+        ]
+      },
+      "relative_volume_error": 8.782974347809613e-13
+    },
+    {
+      "file": "17_ball_L_high_REF.step",
+      "role": "bearing inner, through pin Y",
+      "sha256": "6392afb67257fa032826c0940f56b63f96fc8ae08abd4814b7b3f21d1e1e2287",
+      "solids": 1,
+      "volume_mm3": 72.3016614741198,
+      "bounds_mm": [
+        [
+          15.2,
+          15.2,
+          115.2
+        ],
+        [
+          20.8,
+          20.8,
+          120.8
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 72.3016614741127,
+        "bounds_mm": [
+          [
+            15.2,
+            15.2,
+            115.2
+          ],
+          [
+            20.8,
+            20.8,
+            120.8
+          ]
+        ]
+      },
+      "relative_volume_error": 9.803269307440132e-14
+    },
+    {
+      "file": "12_horn_L.step",
+      "role": "20 mm rocker, pilot only",
+      "sha256": "a3706a285cde23b40a2204b198fe9e62be6710477c20084c7d46261d74e3a13a",
+      "solids": 1,
+      "volume_mm3": 334.95680941429885,
+      "bounds_mm": [
+        [
+          -7,
+          21,
+          69
+        ],
+        [
+          21.5,
+          23,
+          79
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 334.9568094142963,
+        "bounds_mm": [
+          [
+            -7,
+            21,
+            69
+          ],
+          [
+            21.5,
+            23,
+            79
+          ]
+        ]
+      },
+      "relative_volume_error": 7.66053886991358e-15
+    },
+    {
+      "file": "08_lower_yoke.step",
+      "role": "fixed to rotor, rear cable outlet",
+      "sha256": "e3672e2cd14c5478f1a2f9a90e4aa6ddb29832466432e18546b33a898306b557",
+      "solids": 1,
+      "volume_mm3": 12533.800601047824,
+      "bounds_mm": [
+        [
+          -16,
+          -16,
+          59
+        ],
+        [
+          16,
+          16,
+          123
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 12533.80060104732,
+        "bounds_mm": [
+          [
+            -16,
+            -16,
+            59
+          ],
+          [
+            16,
+            16,
+            123
+          ]
+        ]
+      },
+      "relative_volume_error": 4.0190073491430667e-14
+    },
+    {
+      "file": "09_cross.step",
+      "role": "one X pin and two short Y trunnions",
+      "sha256": "9d21987c93faa855d384d8137b0632d01f00075c1cb4b3ed93fca7035fa4ff91",
+      "solids": 1,
+      "volume_mm3": 886.9026644707674,
+      "bounds_mm": [
+        [
+          -5,
+          -5,
+          113
+        ],
+        [
+          5,
+          5,
+          123
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 886.9026644707656,
+        "bounds_mm": [
+          [
+            -5,
+            -5,
+            113
+          ],
+          [
+            5,
+            5,
+            123
+          ]
+        ]
+      },
+      "relative_volume_error": 1.9984014443252818e-15
+    },
+    {
+      "file": "10_upper_yoke.step",
+      "role": "pitch and roll carrier with clevises",
+      "sha256": "79670a90247de90dd0e815b3c9ec13cb9400b9eea8c33b4aed95f10d9bbfd13d",
+      "solids": 1,
+      "volume_mm3": 6739.350896898781,
+      "bounds_mm": [
+        [
+          -11,
+          -24,
+          113
+        ],
+        [
+          23,
+          24,
+          132
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 6739.350896898811,
+        "bounds_mm": [
+          [
+            -11,
+            -24,
+            113
+          ],
+          [
+            23,
+            24,
+            132
+          ]
+        ]
+      },
+      "relative_volume_error": 4.440892098500626e-15
+    },
+    {
+      "file": "15_ear_R.step",
+      "role": "saddle for strap retention, provisional output datum",
+      "sha256": "2cb0e3f3d9b95263672e33d54a1f8337d09069a9985a425c7b99ba8c3d35f81b",
+      "solids": 1,
+      "volume_mm3": 6096.592037334937,
+      "bounds_mm": [
+        [
+          -30,
+          -65.5,
+          135
+        ],
+        [
+          -3,
+          -25,
+          162
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 6096.592037334934,
+        "bounds_mm": [
+          [
+            -30,
+            -65.5,
+            135
+          ],
+          [
+            -3,
+            -25,
+            162
+          ]
+        ]
+      },
+      "relative_volume_error": 5.551115123125783e-16
+    },
+    {
+      "file": "15_ear_L.step",
+      "role": "saddle for strap retention, provisional output datum",
+      "sha256": "40a0cf49528cad9275310016a1405e2bf373f95a567c5d54365d2714da746401",
+      "solids": 1,
+      "volume_mm3": 6096.59203733494,
+      "bounds_mm": [
+        [
+          -30,
+          25,
+          135
+        ],
+        [
+          -3,
+          65.5,
+          162
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 6096.592037334936,
+        "bounds_mm": [
+          [
+            -30,
+            25,
+            135
+          ],
+          [
+            -3,
+            65.5,
+            162
+          ]
+        ]
+      },
+      "relative_volume_error": 5.551115123125783e-16
+    },
+    {
+      "file": "13_skull_front.step",
+      "role": "+X, single right camera aperture",
+      "sha256": "6c440d7e76b4456c5988240445c40d59614952dac1f20fea9a05e09035298173",
+      "solids": 1,
+      "volume_mm3": 29673.476296052024,
+      "bounds_mm": [
+        [
+          0.09999989999998345,
+          -57.6932078421437,
+          118.91133609108196
+        ],
+        [
+          43.00000010000001,
+          57.69320784214371,
+          195.9998892291092
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 29673.476356689436,
+        "bounds_mm": [
+          [
+            0.09999989999997934,
+            -57.693207842138804,
+            118.91133609107587
+          ],
+          [
+            43.000000100000015,
+            57.693207842143806,
+            195.99988922910916
+          ]
+        ]
+      },
+      "relative_volume_error": 2.043488711578334e-9
+    },
+    {
+      "file": "14_skull_rear.step",
+      "role": "-X, ear saddle shelves",
+      "sha256": "b2668aba34d555d7baaa4dbeea492c17a9090e50c48f201f6f858e670f6a2a3c",
+      "solids": 1,
+      "volume_mm3": 26674.95963989936,
+      "bounds_mm": [
+        [
+          -43.0000001,
+          -56.836743839622024,
+          117.34022669147018
+        ],
+        [
+          -0.09999989999999787,
+          56.83674383897751,
+          195.99988922910916
+        ]
+      ],
+      "readback": {
+        "solids": 1,
+        "volume_mm3": 26674.95955720446,
+        "bounds_mm": [
+          [
+            -43.0000001,
+            -56.836743839613625,
+            117.34022669146839
+          ],
+          [
+            -0.09999989999998264,
+            56.836743838978,
+            195.9998892291
+          ]
+        ]
+      },
+      "relative_volume_error": 3.1000946254522432e-9
+    },
+    {
+      "file": "00_NEUTRAL.step",
+      "role": "layout",
+      "sha256": "6c21df494c162bb08dc88356659e3095dadd654700ea947b275a5645ff99149a",
+      "solids": 26,
+      "volume_mm3": 134649.02874638204,
+      "bounds_mm": [
+        [
+          -43.0000001,
+          -65.5,
+          39.79999999999978
+        ],
+        [
+          43.00000010000001,
+          65.5,
+          195.9998892291092
+        ]
+      ],
+      "readback": {
+        "solids": 26,
+        "volume_mm3": 134649.02889468332,
+        "bounds_mm": [
+          [
+            -43.0000001,
+            -65.5,
+            39.8
+          ],
+          [
+            43.000000100000015,
+            65.5,
+            195.99988922910916
+          ]
+        ]
+      },
+      "relative_volume_error": 1.1013914225088683e-9
+    }
+  ],
+  "neutral_clashes_mm3": []
+}

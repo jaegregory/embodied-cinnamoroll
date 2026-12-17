@@ -50,6 +50,8 @@
 | :--- | :--- |
 | [PROJECT_VISION.md](PROJECT_VISION.md) | 产品愿景、10 大研发板块与作品集/开源共建目标 |
 | [docs/adr/ADR-001_cinnamoroll_v1_architecture.md](docs/adr/ADR-001_cinnamoroll_v1_architecture.md) | V1 玉桂狗 5-DoF 机械、感知与仿真基础架构决策 |
+| [docs/adr/ADR-002_gate02_mechanical_and_drive_freeze.md](docs/adr/ADR-002_gate02_mechanical_and_drive_freeze.md) | Gate-02 偏置齿轮/双耳限矩/规格书纠偏与 ¥390 台架决议 |
+| [cad/workspace/gate02_core/README.md](cad/workspace/gate02_core/README.md) | **R1 26 件参数化内骨架 STEP 总成**与 SOLIDWORKS 2026 导入说明 |
 | [docs/research/01_landscape_and_actuators.md](docs/research/01_landscape_and_actuators.md) | Reachy Mini / Moflin / LOVOT / Eilik / 微型执行器调研 |
 | [docs/research/02_sota_character_robots_and_oss.md](docs/research/02_sota_character_robots_and_oss.md) | Disney Olaf / Newton / 首形科技 AheadForm / 闪电麦昆 / 乐森拆解 |
 | [docs/bom/v1_bom_draft.md](docs/bom/v1_bom_draft.md) | V1 动态可采购 BOM 清单（全机 ~¥2,165；单轴先验台架 ¥390） |

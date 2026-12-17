@@ -111,12 +111,13 @@ def run_gaze_and_interaction_scenarios(xml_path: Path, geom: NeckGeometry) -> di
     # 7.5-9.5s: Touch head pat interruption -> stop tracking immediately
     # 9.5-11.5s: Release -> re-acquire Person B right-near (0.40, -0.20, 0.44)
     events = [
-        {"t_start": 0.0, "t_end": 2.0, "name": "left_near_0.40m", "target": np.array([0.40, 0.22, 0.45]), "pat": False, "occluded": False},
-        {"t_start": 2.0, "t_end": 4.0, "name": "right_far_1.10m", "target": np.array([1.10, -0.55, 0.50]), "pat": False, "occluded": False},
-        {"t_start": 4.0, "t_end": 5.5, "name": "occluded_hold", "target": None, "pat": False, "occluded": True},
-        {"t_start": 5.5, "t_end": 7.5, "name": "left_far_1.05m", "target": np.array([1.05, 0.42, 0.50]), "pat": False, "occluded": False},
-        {"t_start": 7.5, "t_end": 9.5, "name": "pat_head_interrupt", "target": np.array([1.05, 0.42, 0.50]), "pat": True, "occluded": False},
-        {"t_start": 9.5, "t_end": 11.5, "name": "right_near_0.40m_recover", "target": np.array([0.40, -0.20, 0.44]), "pat": False, "occluded": False},
+        {"t_start": 0.0, "t_end": 2.0, "name": "front_near_boundary_0.35m", "target": np.array([0.35, 0.00, 0.50]), "pat": False, "occluded": False},
+        {"t_start": 2.0, "t_end": 4.0, "name": "left_near_0.40m", "target": np.array([0.40, 0.22, 0.45]), "pat": False, "occluded": False},
+        {"t_start": 4.0, "t_end": 6.0, "name": "right_far_1.10m", "target": np.array([1.10, -0.55, 0.50]), "pat": False, "occluded": False},
+        {"t_start": 6.0, "t_end": 7.5, "name": "occluded_hold", "target": None, "pat": False, "occluded": True},
+        {"t_start": 7.5, "t_end": 9.5, "name": "left_far_1.05m", "target": np.array([1.05, 0.42, 0.50]), "pat": False, "occluded": False},
+        {"t_start": 9.5, "t_end": 11.5, "name": "pat_head_interrupt", "target": np.array([1.05, 0.42, 0.50]), "pat": True, "occluded": False},
+        {"t_start": 11.5, "t_end": 13.5, "name": "right_near_0.40m_recover", "target": np.array([0.40, -0.20, 0.44]), "pat": False, "occluded": False},
     ]
 
     cur_yaw, cur_pitch, cur_roll = 0.0, 0.0, 0.0
@@ -124,7 +125,7 @@ def run_gaze_and_interaction_scenarios(xml_path: Path, geom: NeckGeometry) -> di
     t_hist, err_hist, yaw_hist, vis_hist = [], [], [], []
     settled_results = {}
 
-    total_t = 11.5
+    total_t = 13.5
     for k in range(int(round(total_t / dt))):
         t = k * dt
         ev = next(e for e in events if e["t_start"] <= t < e["t_end"])
@@ -307,8 +308,8 @@ def main() -> None:
     ax = axes[0]
     ax.plot(gaze_res["t_hist"], gaze_res["err_hist"], "#1d3557", lw=2.0, label="Face Gaze Error (deg)")
     ax.axhline(8.0, color="#e63946", ls="--", lw=1.4, label="Gate-01 Threshold (8.0°)")
-    ax.axvspan(4.0, 5.5, color="#fef3c7", alpha=0.6, label="Occluded (Hold)")
-    ax.axvspan(7.5, 9.5, color="#fce7f3", alpha=0.6, label="Head Pat Interrupt")
+    ax.axvspan(6.0, 7.5, color="#fef3c7", alpha=0.6, label="Occluded (Hold)")
+    ax.axvspan(9.5, 11.5, color="#fce7f3", alpha=0.6, label="Head Pat Interrupt")
     ax.set_title(f"Two-Person Near/Far Gaze (Max Settled Err = {gaze_res['max_settled_face_gaze_error_deg']}°)")
     ax.set_xlabel("Time (s)")
     ax.set_ylabel("3D Face Axis Gaze Error (deg)")

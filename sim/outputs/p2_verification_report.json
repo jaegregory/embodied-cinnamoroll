@@ -2,7 +2,9 @@
   "gate01_p2_checks": {
     "closed_loop_residual_le_0_5mm": true,
     "step_halving_force_diff_le_5pct": true,
-    "ear_zero_desk_collision_at_worst_tilt": true
+    "ear_zero_desk_collision_at_worst_tilt": true,
+    "ear_torque_within_scs0009_rated_1_5x": true,
+    "bus_voltage_sag_le_0_5V": true
   },
   "case1_yaw_pm40": {
     "peak_yaw_tau_Nm": 0.0135,
@@ -19,10 +21,13 @@
     "steady_roll_err_deg": 0.164
   },
   "case3_ear_sweep_clearance": {
-    "min_ear_tip_height_mm": 41.95,
+    "min_ear_tip_height_mm": 38.58,
     "ear_desk_contact_steps": 0,
-    "peak_ear_servo_tau_Nm": 0.1414,
-    "peak_residual_mm": 0.0215
+    "peak_ear_servo_tau_Nm": 0.0127,
+    "scs0009_rated_limit_1_5x_Nm": 0.049,
+    "ear_within_rated_margin": true,
+    "peak_neck_roll_coupling_tau_Nm": 0.029,
+    "peak_residual_mm": 0.0202
   },
   "case4_thermal_sustained_p25": {
     "hold_tau_pitch_p25_Nm": 0.0043,
@@ -36,19 +41,30 @@
       "plush_nominal_Rth_32": 36.89,
       "plush_worst_Rth_45": 40.6
     },
-    "bus_voltage_under_2_2A_peak_V": 5.45
+    "bus_r_path_ohm": 0.12,
+    "bus_voltage_under_2_2A_peak_V": 5.74,
+    "bus_sag_le_0_5V_passed": true,
+    "stall_current_arithmetic_upper_bound_A": 5.6
   },
   "case5_freebase_push": {
     "smooth_desk_mu_0_25": {
+      "model_total_mass_kg": 0.746,
+      "push_point_height_mm": 180.0,
       "desk_friction_mu": 0.25,
-      "critical_slip_force_N": 1.51,
-      "critical_tilt_force_N": null,
+      "theoretical_static_slip_N": 1.83,
+      "theoretical_static_tip_N": 2.11,
+      "critical_slip_force_N": 1.5,
+      "critical_tilt_force_N": 2.16,
       "first_mode": "slip"
     },
     "silicone_pad_mu_0_60": {
+      "model_total_mass_kg": 0.746,
+      "push_point_height_mm": 179.9,
       "desk_friction_mu": 0.6,
-      "critical_slip_force_N": 1.87,
-      "critical_tilt_force_N": 2.47,
+      "theoretical_static_slip_N": 4.39,
+      "theoretical_static_tip_N": 2.12,
+      "critical_slip_force_N": 1.78,
+      "critical_tilt_force_N": 2.13,
       "first_mode": "slip"
     }
   }

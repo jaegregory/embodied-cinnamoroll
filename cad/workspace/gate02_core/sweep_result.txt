@@ -1,0 +1,18 @@
+Verified hashes and recorded kernel readback: 27 STEP
+{
+  "poses": 1426,
+  "horn_deg": [
+    -27.23449673966191,
+    40.688651743420664
+  ],
+  "min_lever": 0.7567980067991198,
+  "low_deg": 0.7986966440313946,
+  "high_deg": 15.798493446095266,
+  "horn_tip_deck_gap_mm": 2.3473330902311886,
+  "fork_min_gap_mm_P_R": [
+    0.8422014693311244,
+    16,
+    -15
+  ],
+  "fork_envelope_overlap": []
+}
