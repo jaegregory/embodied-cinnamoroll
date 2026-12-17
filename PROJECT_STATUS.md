@@ -15,9 +15,11 @@
    - `PROJECT_VISION.md`：固化产品愿景、摄影工作室核心场景与 10 大研发板块（不预设电机/DoF/仿真栈）。
    - `COLLABORATION_PROTOCOL.md`：建立面向 **GPT Plus 有限额度**的 **85/15 门禁式异步协作协议**（5 大核心门禁 + `handoff/` 单轮高密度评审机制）。
    - 仓库骨架初始化：`git init` 完成，建立 `docs/research/`、`docs/adr/`、`docs/bom/`、`handoff/`、`sim/`、`hardware/`、`firmware/`、`software/`、`README.md`、`.gitignore`。
-2. **Phase 1 全球技术与执行器初版调研完成**：
-   - 产出 `docs/research/01_landscape_and_actuators.md`（覆盖 Reachy Mini、Moflin、LOVOT、Eilik/EMO、Disney Research Gaze/BDX、Feetech STS3032/SCS0009、Dynamixel XL330、无刷/步进/绳驱对比、本机 MuJoCo 适配评估）。
-   - 产出首份高密度单轮评审包：`handoff/GATE-01_FOR_GPT.md`（聚焦 4 项核心基础决策：角色形态与 DoF、直驱 vs 底座绳驱混合架构、传感器不破相隐藏布局、Mute-First 数字样机验证路线）。
+2. **Phase 1 全球技术、头部角色机器人与开源参考库调研完成**：
+   - `docs/research/01_landscape_and_actuators.md`：覆盖 Reachy Mini、Moflin、LOVOT、Eilik/EMO、Disney Research、Feetech STS3032/SCS0009、Dynamixel XL330、无刷/步进/绳驱对比与本机仿真约束。
+   - `docs/research/02_sota_character_robots_and_oss.md`：补全 **Disney × NVIDIA Olaf (`arXiv:2512.16705`) & `newton-physics/newton`**、**首形科技（AheadForm）/ 胡宇航（Emo & `SelfSimRobot`）**、**Sphero 闪电麦昆**、**乐森变形金刚**拆解，以及首形实习作品集 + 社媒共建差异化卖点。
+   - 本地已浅克隆开源研究仓库至 `references_oss/`（已 `.gitignore`）：`pollen-robotics/reachy_mini`、`H-Y-H-Y-H/SelfSimRobot`。
+   - 产出修订版单轮门禁评审包：`handoff/GATE-01_FOR_GPT.md`（去除单一摄影工作室绑定，纳入仿真/CAD/机电/算法先行与首形作品集视角）。
 3. **CAD 技能与本机 SolidWorks 环境就绪**：
    - 项目根：`D:\Workspace\01_Projects\玩偶`；CAD 目录：`D:\Workspace\01_Projects\玩偶\cad`；输出工作区：`D:\Workspace\01_Projects\玩偶\cad\workspace`。
    - `XiaoGuai23/cad-operations-skill`（v2.16.0）安装完毕，项目级 Skill（10 个）已同步至 `.agents\skills\` 与 `cad\.agents\skills\`，命令行封装 `cad\cad-skill.cmd`，**`tests/smoke_test.py` 全量通过（Exit 0）**。

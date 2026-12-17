@@ -1,5 +1,6 @@
-# Third-party skill repo & local venv (managed separately)
+# Third-party skill repo, study OSS repos & local venv (managed separately)
 cad/cad-operations-skill/
+references_oss/
 .agents/
 cad/.agents/
 
