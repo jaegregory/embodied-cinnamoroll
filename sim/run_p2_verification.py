@@ -193,18 +193,22 @@ def run_case_ear_sweep(xml_path: Path, geom: NeckGeometry) -> dict:
 
 
 def run_case_sustained_thermal(xml_path: Path, geom: NeckGeometry) -> dict:
-    """Case 4: Sustained Pitch +25 deg holding torque -> electrical & plush-insulated thermal model."""
-    model = mujoco.MjModel.from_xml_path(str(xml_path))
-    data = mujoco.MjData(model)
-    dt = model.opt.timestep
-    th_l, th_r = neck_ik_rad(math.radians(25.0), 0.0, geom)
-    for k in range(int(round(1.5 / dt))):
-        s = min_jerk(k * dt / 0.5)
-        th_c_l, th_c_r = neck_ik_rad(math.radians(25.0) * s, 0.0, geom)
-        data.ctrl[:] = [0.0, th_c_l, th_c_r, 0.15 * s, 0.15 * s]
-        mujoco.mj_step(model, data)
+    """Case 4: Sustained holding torque at BOTH Pitch +25° (up) and Pitch -15° (forward CG worst-case)."""
+    def hold_tau_at(pitch_deg: float) -> float:
+        model = mujoco.MjModel.from_xml_path(str(xml_path))
+        data = mujoco.MjData(model)
+        dt = model.opt.timestep
+        for k in range(int(round(1.5 / dt))):
+            s = min_jerk(k * dt / 0.5)
+            th_c_l, th_c_r = neck_ik_rad(math.radians(pitch_deg) * s, 0.0, geom)
+            data.ctrl[:] = [0.0, th_c_l, th_c_r, 0.15 * s, 0.15 * s]
+            mujoco.mj_step(model, data)
+        return max(abs(float(data.actuator_force[1])), abs(float(data.actuator_force[2])))
 
-    tau_hold = max(abs(float(data.actuator_force[1])), abs(float(data.actuator_force[2])))
+    tau_hold_up = hold_tau_at(25.0)
+    tau_hold_down = hold_tau_at(-15.0)
+    tau_hold = max(tau_hold_up, tau_hold_down)
+    worst_pose = "pitch_-15deg_forward_lean" if tau_hold_down >= tau_hold_up else "pitch_+25deg_look_up"
 
     # STS3032-class electrical parameters [ASSUMED RANGE from datasheet class: 6V, stall 0.44 Nm @ ~1.5 A]
     v_src = 6.0
@@ -212,7 +216,6 @@ def run_case_sustained_thermal(xml_path: Path, geom: NeckGeometry) -> dict:
     kt_eff = 0.44 / 1.50  # ~0.293 N·m/A effective geared torque constant [ESTIMATED]
     i_quiescent = 0.06    # A per servo idle control electronics
     i_motor = tau_hold / kt_eff
-    i_servo = i_motor + i_quiescent
     p_cu = (i_motor ** 2) * r_winding
     p_drv = v_src * i_quiescent
     p_loss = p_cu + p_drv
@@ -240,6 +243,9 @@ def run_case_sustained_thermal(xml_path: Path, geom: NeckGeometry) -> dict:
     v_sag = i_peak_bus * r_path
 
     return {
+        "hold_tau_pitch_p25_Nm": round(tau_hold_up, 4),
+        "hold_tau_pitch_m15_Nm": round(tau_hold_down, 4),
+        "governing_worst_hold_pose": worst_pose,
         "sustained_hold_tau_Nm": round(tau_hold, 4),
         "estimated_winding_current_A": round(i_motor, 3),
         "estimated_power_loss_per_servo_W": round(p_loss, 3),
@@ -395,7 +401,7 @@ def main() -> None:
     for label, curve in c4["thermal_curves"].items():
         ax.plot(c4["t_min"], curve, lw=2.0, label=label)
     ax.axhline(60.0, color="r", ls="--", lw=1.2, label="60°C Safe Plush-Touch Limit")
-    ax.set_title(f"Case 4: Thermal Rise @ Pitch +25° Hold (P_loss={c4['estimated_power_loss_per_servo_W']} W)")
+    ax.set_title(f"Case 4: Worst Thermal Hold ({c4['governing_worst_hold_pose']}, P_loss={c4['estimated_power_loss_per_servo_W']} W)")
     ax.set_xlabel("Time (min)")
     ax.set_ylabel("Servo Case Temp (°C)")
     ax.legend(fontsize=8)

@@ -1,0 +1,50 @@
+{
+  "gate01_p3_checks": {
+    "settled_face_gaze_error_le_8deg": true,
+    "all_targets_in_virtual_eye_cam_fov": true,
+    "empty_room_60s_zero_false_turns": true
+  },
+  "gaze_and_touch_scenarios": {
+    "input_source": "virtual_eye_cam + injected_target_trajectory",
+    "settled_targets": {
+      "left_near_0.40m": {
+        "visible": true,
+        "u_norm": -0.017,
+        "v_norm": -0.035,
+        "face_err_deg": 2.3,
+        "depth_m": 0.508
+      },
+      "right_far_1.10m": {
+        "visible": true,
+        "u_norm": -0.015,
+        "v_norm": 0.01,
+        "face_err_deg": 0.48,
+        "depth_m": 1.231
+      },
+      "left_far_1.05m": {
+        "visible": true,
+        "u_norm": -0.024,
+        "v_norm": 0.007,
+        "face_err_deg": 0.43,
+        "depth_m": 1.137
+      },
+      "right_near_0.40m_recover": {
+        "visible": true,
+        "u_norm": -0.069,
+        "v_norm": -0.037,
+        "face_err_deg": 2.28,
+        "depth_m": 0.495
+      }
+    },
+    "max_settled_face_gaze_error_deg": 2.3,
+    "all_settled_targets_in_eye_cam_fov": true,
+    "gaze_error_le_8deg": true
+  },
+  "acoustic_self_noise_60s": {
+    "input_source": "mujoco_motor_velocities + injected_self_noise_and_voice_call",
+    "empty_room_duration_s": 60.0,
+    "false_self_excited_turns": 0,
+    "zero_false_turns_passed": true,
+    "call_during_motion_detected": "10/10"
+  }
+}

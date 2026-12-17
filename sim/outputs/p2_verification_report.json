@@ -25,13 +25,16 @@
     "peak_residual_mm": 0.0215
   },
   "case4_thermal_sustained_p25": {
-    "sustained_hold_tau_Nm": 0.0043,
-    "estimated_winding_current_A": 0.015,
-    "estimated_power_loss_per_servo_W": 0.361,
+    "hold_tau_pitch_p25_Nm": 0.0043,
+    "hold_tau_pitch_m15_Nm": 0.0249,
+    "governing_worst_hold_pose": "pitch_-15deg_forward_lean",
+    "sustained_hold_tau_Nm": 0.0249,
+    "estimated_winding_current_A": 0.085,
+    "estimated_power_loss_per_servo_W": 0.389,
     "temp_after_30min_C": {
-      "bare_air_Rth_18": 31.47,
-      "plush_nominal_Rth_32": 36.04,
-      "plush_worst_Rth_45": 39.48
+      "bare_air_Rth_18": 31.97,
+      "plush_nominal_Rth_32": 36.89,
+      "plush_worst_Rth_45": 40.6
     },
     "bus_voltage_under_2_2A_peak_V": 5.45
   },

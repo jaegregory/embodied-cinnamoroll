@@ -5,10 +5,8 @@
 ---
 
 ## 1. 当前阶段
-- **阶段**：**Phase 2 闭链物理仿真与实时数字样机已跑通！**
-  - 原生 **MuJoCo 4.2.0** 显式闭链模型（5-DoF 玉桂狗）已通过 **P2 五工况自动验收**；
-  - 本地 **MuJoCo + Three.js 玉桂狗实时预览与静音生命感逗玩台**（`http://127.0.0.1:8788/`，含 X-Ray 双推杆透视与 P4 A/B 错时盲测切换）已搭建并实测跑通；
-  - GitHub 侧栏已打开待用户登录，登录后可一键推送本仓至远端并同步进入 **SOLIDWORKS 2026 参数化实体 CAD + P1 可装配性 + Gate 2 评审**。
+- **阶段**：**Phase 2 数字验证全链路（P1 布局/BOM + P2 闭链/热/受推 + P3 视觉/自噪 + 实时 Three.js 预览）已完成，并已上线 GitHub 公开仓库 `https://github.com/jaegregory/embodied-cinnamoroll`！**
+- **下一步重点**：由本地 GPT Plus 单轮完成 **Gate 2 审查**（`handoff/GATE-02_FOR_GPT.md` → `GATE-02_GPT_REVIEW.md`），放行后立即推进 **SOLIDWORKS 2026 3D 骨架出模 + P4 五人无声盲测 + ¥390 单轴先验台架实测**。
 
 ---
 

@@ -1,0 +1,46 @@
+"=== Cinnamoroll 5-DoF V1 Master Parameters (SOLIDWORKS 2026 Equations Import) ==="
+"=== Linked Single Source of Truth: ADR-001 + phase2_neck_feasibility.py + build_mjcf.py ==="
+
+"Total_Seated_Height" = 200mm
+"Base_Width_Y" = 116mm
+"Base_Depth_X" = 104mm
+"Base_Pad_Thickness" = 10mm
+"Torso_Max_Height" = 105mm
+
+"Yaw_Bearing_OD" = 42mm
+"Yaw_Bearing_ID" = 30mm
+"Yaw_Bearing_Height" = 7mm
+"Yaw_Bearing_Center_Z" = 51.5mm
+"Yaw_Turntable_Top_Z" = 59mm
+"UJoint_Center_Z" = 118mm
+"Center_Hollow_Cable_ID" = 10mm
+
+"Neck_Attach_Fwd_a" = 18mm
+"Neck_Attach_Lat_b" = 18mm
+"Neck_Attach_Height_hu" = 0mm
+"Neck_Horn_Radius_r" = 20mm
+"Neck_Servo_Depth_hs" = 44mm
+"Neck_Pushrod_Length_L" = 44mm
+"Neck_Servo_Shaft_X" = "Neck_Attach_Fwd_a" - "Neck_Horn_Radius_r"
+"Neck_Servo_Shaft_Z" = "UJoint_Center_Z" - "Neck_Servo_Depth_hs"
+"Rod_End_Bore_Axis" = 90deg
+
+"Head_Width_Y" = 118mm
+"Head_Height_Z" = 82mm
+"Head_Depth_X" = 86mm
+"Head_Shell_Wall" = 2.0mm
+"Face_Neutral_Tilt" = 15deg
+"Eye_Center_Z" = 155mm
+"Eye_Lateral_Offset" = 24mm
+"Cam_Aperture_Dia" = 8.5mm
+
+"Ear_Root_Lat_Y" = 56mm
+"Ear_Root_Z" = 154mm
+"Ear_Length" = 100mm
+"Ear_Max_Width" = 38mm
+
+"Mic_Shoulder_Y" = 42mm
+"Mic_Shoulder_Z" = 72mm
+"Mic_Front_X" = 48mm
+"Mic_Front_Z" = 58mm
+"Plush_Seam_Allowance" = 6mm
