@@ -250,8 +250,14 @@ class ProceduralLifelikenessEngine:
         self.cur_yaw += alpha * (yaw_d - self.cur_yaw)
         self.cur_pitch += alpha * (pitch_d - self.cur_pitch)
         self.cur_roll += alpha * (roll_d - self.cur_roll)
-        self.cur_ear_l += alpha * (ear_l_d - self.cur_ear_l)
-        self.cur_ear_r += alpha * (ear_r_d - self.cur_ear_r)
+
+        # Gate-02 Q1 hard slew-rate limiter on ears (<= 2.8 rad/s) to keep SCS0009
+        # repeated peak torque strictly <= 0.049 N·m (forbid 2.2 Hz step inputs!)
+        max_ear_step = 2.8 * dt
+        dl = max(-max_ear_step, min(max_ear_step, alpha * (ear_l_d - self.cur_ear_l)))
+        dr = max(-max_ear_step, min(max_ear_step, alpha * (ear_r_d - self.cur_ear_r)))
+        self.cur_ear_l += dl
+        self.cur_ear_r += dr
 
         pose = (self.cur_yaw, self.cur_pitch, self.cur_roll, self.cur_ear_l, self.cur_ear_r)
         self._history_ring.append(pose)
@@ -272,6 +278,9 @@ class SimSession:
         self.geom = NeckGeometry()
         self.brain = ProceduralLifelikenessEngine()
         self.servo_temp_c = 26.5
+        # Gate-02 Q2 realistic offset-gear backlash (m0.8 24T/36T, 0.10mm -> ~0.40 deg deadband)
+        self._yaw_backlash_half_rad = math.radians(0.20)
+        self._yaw_effective_cmd = 0.0
 
         self.id_yaw = self.model.joint("neck_yaw").qposadr[0]
         self.id_hp = self.model.joint("head_pitch").qposadr[0]
@@ -283,13 +292,18 @@ class SimSession:
 
     def step_frame(self, frame_dt: float = 0.02) -> dict[str, Any]:
         yaw_cmd, pitch_cmd, roll_cmd, ear_l_cmd, ear_r_cmd = self.brain.step(frame_dt)
+        # Apply m0.8 24T/36T offset-gear backlash deadband (±0.20 deg) on Yaw command
+        if yaw_cmd > self._yaw_effective_cmd + self._yaw_backlash_half_rad:
+            self._yaw_effective_cmd = yaw_cmd - self._yaw_backlash_half_rad
+        elif yaw_cmd < self._yaw_effective_cmd - self._yaw_backlash_half_rad:
+            self._yaw_effective_cmd = yaw_cmd + self._yaw_backlash_half_rad
         th_l, th_r = neck_ik_rad(pitch_cmd, roll_cmd, self.geom)
 
         n_sub = max(1, int(round(frame_dt / self.model.opt.timestep)))
         max_res_mm = 0.0
         peak_tau = 0.0
         for _ in range(n_sub):
-            self.data.ctrl[0] = yaw_cmd
+            self.data.ctrl[0] = self._yaw_effective_cmd
             self.data.ctrl[1] = th_l
             self.data.ctrl[2] = th_r
             self.data.ctrl[3] = ear_l_cmd

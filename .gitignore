@@ -7,6 +7,7 @@ cad/.agents/
 cad/workspace/gate02_core/com_runtime/
 cad/workspace/gate02_core/history/
 cad/workspace/gate02_core/GATE02_R1.zip
+firmware/benchtop_logs/
 
 # Python / build / OS caches
 __pycache__/

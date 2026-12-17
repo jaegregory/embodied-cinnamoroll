@@ -1,0 +1,145 @@
+{
+  "r1_cad_part_masses": [
+    {
+      "file": "01_yaw_seat.step",
+      "group": "stationary",
+      "material": "PA12",
+      "vol_cm3": 10.99,
+      "mass_g": 11.21
+    },
+    {
+      "file": "02_outer_keeper.step",
+      "group": "stationary",
+      "material": "PA12",
+      "vol_cm3": 3.15,
+      "mass_g": 3.21
+    },
+    {
+      "file": "04_hollow_table.step",
+      "group": "yaw_platform",
+      "material": "PA12",
+      "vol_cm3": 19.42,
+      "mass_g": 19.8
+    },
+    {
+      "file": "05_inner_spacer.step",
+      "group": "yaw_platform",
+      "material": "Alu/PA12",
+      "vol_cm3": 2.07,
+      "mass_g": 2.11
+    },
+    {
+      "file": "06_yaw_36T.step",
+      "group": "yaw_platform",
+      "material": "POM",
+      "vol_cm3": 2.11,
+      "mass_g": 2.98
+    },
+    {
+      "file": "07_yaw_24T.step",
+      "group": "stationary",
+      "material": "POM",
+      "vol_cm3": 1.27,
+      "mass_g": 1.79
+    },
+    {
+      "file": "11_rod_R.step",
+      "group": "yaw_platform",
+      "material": "Alu/Steel",
+      "vol_cm3": 0.3,
+      "mass_g": 0.8
+    },
+    {
+      "file": "12_horn_R.step",
+      "group": "yaw_platform",
+      "material": "Alu",
+      "vol_cm3": 0.33,
+      "mass_g": 0.9
+    },
+    {
+      "file": "11_rod_L.step",
+      "group": "yaw_platform",
+      "material": "Alu/Steel",
+      "vol_cm3": 0.3,
+      "mass_g": 0.8
+    },
+    {
+      "file": "12_horn_L.step",
+      "group": "yaw_platform",
+      "material": "Alu",
+      "vol_cm3": 0.33,
+      "mass_g": 0.9
+    },
+    {
+      "file": "08_lower_yoke.step",
+      "group": "yaw_platform",
+      "material": "PA12",
+      "vol_cm3": 12.53,
+      "mass_g": 12.78
+    },
+    {
+      "file": "09_cross.step",
+      "group": "yaw_platform",
+      "material": "Steel (rec.)",
+      "vol_cm3": 0.89,
+      "mass_g": 6.96
+    },
+    {
+      "file": "10_upper_yoke.step",
+      "group": "head_tilt",
+      "material": "PA12",
+      "vol_cm3": 6.74,
+      "mass_g": 6.87
+    },
+    {
+      "file": "15_ear_R.step",
+      "group": "head_tilt",
+      "material": "PA12",
+      "vol_cm3": 6.1,
+      "mass_g": 6.22
+    },
+    {
+      "file": "15_ear_L.step",
+      "group": "head_tilt",
+      "material": "PA12",
+      "vol_cm3": 6.1,
+      "mass_g": 6.22
+    },
+    {
+      "file": "13_skull_front.step",
+      "group": "head_tilt",
+      "material": "PA12",
+      "vol_cm3": 29.67,
+      "mass_g": 30.27
+    },
+    {
+      "file": "14_skull_rear.step",
+      "group": "head_tilt",
+      "material": "PA12",
+      "vol_cm3": 26.67,
+      "mass_g": 27.21
+    }
+  ],
+  "subtotals_g": {
+    "stationary_cad_g": 16.2,
+    "yaw_platform_cad_g": 48.1,
+    "yaw_plus_2x_STS3032_g": 89.3,
+    "head_cad_g": 76.8,
+    "head_extras_g": {
+      "2x_SCS0009_servos": 26.4,
+      "2x_ears_TPU_and_plush_target": 50.0,
+      "camera_and_eye_acrylics_est": 12.0,
+      "head_plush_skin_and_lining_est": 45.0,
+      "harness_fasteners_touch_est": 18.0
+    },
+    "head_estimated_total_g": 228.2
+  },
+  "mjcf_comparison_g": {
+    "mjcf_nominal_head_plus_ears_g": 240.0,
+    "mjcf_worst_head_plus_ears_g": 300.0,
+    "delta_vs_nominal_g": -11.8,
+    "within_worst_case_300g_envelope": true,
+    "mjcf_yaw_platform_g": 60.0,
+    "yaw_plus_servos_delta_g": 29.3
+  }
+}

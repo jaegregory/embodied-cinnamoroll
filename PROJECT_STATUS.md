@@ -5,12 +5,10 @@
 ---
 
 ## 1. 当前阶段
-- **阶段**：**Gate-02 有条件通过！R1 26 件参数化 STEP 三维骨架总成已产出，且 Gate-02 指出的规格书、压降、耳轴力矩与 180mm 推力点全部完成代码与仿真闭环修复，已推送至 GitHub `https://github.com/jaegregory/embodied-cinnamoroll`。**
-- **下一步重点**：
-  1. **外观升级（可选立即执行）**：把 Prompt A 发给 GPT 重写 `sim/live_studio/index.html` 的玉桂狗 3D 造型与毛绒质感（提升视觉与社媒展示效果）；
-  2. **SOLIDWORKS 2026 验证件导入**：按 `cad/workspace/gate02_core/README.md` 打开空 SOLIDWORKS 2026 执行 `make_parts.py --sw` 检查首件实体与壁厚；
-  3. **¥390 单轴先验台架**：先向飞特供应商核实 `ST-3032-C001` 与 `SCS0009` 精确后缀/图纸/线序后购入各 1 颗 + `FE-URT-1`，实测噪声/温升/速度-扭矩；
-  4. **P4 无声盲测**：用 `http://127.0.0.1:8788/` 录两段 60s 无 HUD 对比视频（模式 A 真闭环 vs 模式 B 4s 错时）找 ≥5 名陌生受试者盲评。
+- **阶段**：**三轨异步并行推进中！**（Gate-02 已通过，接口已冻结）
+  - **Track 1（GPT — 机械 CAD R2）**：任务单 `handoff/TASK_GPT_R2_FULLBODY_CAD.md` 已备好（补齐坐姿底座/电池PCB仓/三麦孔 + TPU 大耳减重内骨 + 5 颗舵机占位块 + SOLIDWORKS 站立 `Y-UP` 总成）。
+  - **Track 2（Antigravity — 电机固件与仿真同步升级）**：已完成 ① `firmware/benchtop_servo_test.py`（STS 小端 / SCS 大端隔离 + C² 扫频 + 自动温升断力保护，`--dry-run` 已过）；② `sim/sync_r1_masses.py` 实测 R1 CAD 头部估算总重 **`228.2 g`**（低于 240 g 名义 / 300 g 最坏包络！）；③ `sim/live_studio/server.py` 已加入 Gate-02 耳部速度限幅（`≤2.8 rad/s`）与 `0.40°` 偏置齿轮回差模拟。
+  - **Track 3（用户线下 — ¥390 单轴台架）**：按 `firmware/README.md` 核实卖家后缀/图纸后随时下单各 1 颗 `STS3032` + `SCS0009` + `FE-URT-1`，到手直连跑脚本。
 
 ---
 
