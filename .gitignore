@@ -7,6 +7,7 @@ cad/.agents/
 cad/workspace/gate02_core/com_runtime/
 cad/workspace/gate02_core/history/
 cad/workspace/gate02_core/GATE02_R1.zip
+cad/workspace/gate02_r2/history/
 firmware/benchtop_logs/
 *.rrd
 

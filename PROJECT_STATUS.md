@@ -5,10 +5,11 @@
 ---
 
 ## 1. 当前阶段
-- **阶段**：**三轨异步并行推进中！**（Gate-02 已通过，接口已冻结）
-  - **Track 1（GPT — 机械 CAD R2）**：任务单 `handoff/TASK_GPT_R2_FULLBODY_CAD.md` 已备好（补齐坐姿底座/电池PCB仓/三麦孔 + TPU 大耳减重内骨 + 5 颗舵机占位块 + SOLIDWORKS 站立 `Y-UP` 总成）。
-  - **Track 2（Antigravity — 电机固件与仿真同步升级）**：已完成 ① `firmware/benchtop_servo_test.py`（STS 小端 / SCS 大端隔离 + C² 扫频 + 自动温升断力保护，`--dry-run` 已过）；② `sim/sync_r1_masses.py` 实测 R1 CAD 头部估算总重 **`228.2 g`**（低于 240 g 名义 / 300 g 最坏包络！）；③ `sim/live_studio/server.py` 已加入 Gate-02 耳部速度限幅（`≤2.8 rad/s`）与 `0.40°` 偏置齿轮回差模拟；④ `hardware/cinnamoroll_wiring_diagram.png` 系统级电气/电源/双串口隔离接线框图；⑤ 原生 MuJoCo 3D 交互窗口（`sim/start_mujoco_viewer.cmd`）与 **Rerun.io** 机电 3D+实时波形可视化器（`sim/rerun_viewer.py`）。
-  - **Track 3（用户线下 — ¥390 单轴台架）**：按 `firmware/README.md` 核实卖家后缀/图纸后随时下单各 1 颗 `STS3032` + `SCS0009` + `FE-URT-1`，到手直连跑脚本。
+- **阶段**：**R2 完整 44 件全身内骨架（878 g，单耳 TPU 4.95 g，946 对中位 0 干涉）已全部落地，并已直连 SOLIDWORKS 2026（站立 `00_FULL_R2_YUP.step`）与高精 44 网格 MuJoCo 4.2.0 闭链模型（`cinnamoroll_r2_mesh.xml`，残差 `0.0056 mm`）！**
+- **下一步**：
+  1. 线下核实飞特卖家精确后缀/图纸后下 **¥390 单轴先验台架**，实测后跑 `firmware/benchtop_servo_test.py`；
+  2. 将实测孔距/花键回灌至 R3 可打印版，发嘉立创 3D 打印；
+  3. 同步进行 P4 五人无声盲测（可在 MakerWorld/Sketchfab/Tripo3D 选一个高颜值玉桂狗 `.glb/.stl` 放进 `assets/` 绑定到 5-DoF 骨骼用于社媒展示）。
 
 ---
 
