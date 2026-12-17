@@ -44,21 +44,21 @@
     .metric span:last-child { font-family: ui-monospace, Consolas, monospace; font-weight: 600; color: #0f172a; }
     .ok { color: #059669 !important; }
     #controls {
-      bottom: 18px;
+      bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
       justify-content: center;
-      max-width: 92vw;
+      width: max-content; max-width: 96vw; padding: 9px 11px;
     }
     button {
       border: 1px solid rgba(148, 163, 184, 0.45);
       background: #ffffff;
       color: #1e293b;
-      padding: 8px 13px;
+      padding: 8px 8px;
       border-radius: 10px;
       font-size: 12.5px;
       font-weight: 600;
@@ -70,7 +70,7 @@
     button.pink:hover { background: #fdf2f8; border-color: #ec4899; }
     #hint {
       position: fixed;
-      bottom: 76px;
+      bottom: 72px;
       left: 50%;
       transform: translateX(-50%);
       font-size: 12px;
@@ -80,6 +80,14 @@
       border-radius: 999px;
       pointer-events: none;
     }
+    @media (max-width: 1170px) {
+      #controls { gap: 5px; padding: 8px 10px; bottom: 10px; }
+      #hint { bottom: 106px; max-width: 90vw; width: max-content; }
+    }
+    @media (max-height: 710px) {
+      #hint { top: 8px; bottom: auto; white-space: nowrap; font-size: 11px; }
+    }
+    .clean-mode #controls:not(:hover):not(:focus-visible) { opacity: 0; }
     .clean-mode #header, .clean-mode #telemetry, .clean-mode #hint { opacity: 0; pointer-events: none; }
   </style>
 </head>
@@ -144,84 +152,307 @@
     const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.02, 10);
-    camera.position.set(-0.22, 0.24, 0.44);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    // Portrait studio. World units stay in metres, modelling profiles below use mm.
+    const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.012, 6);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.12;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.VSMShadowMap;
     wrap.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.125, 0.01);
+    controls.target.set(0, 0.080, 0);
+    camera.position.set(-0.049, 0.242, 0.344);
     controls.enableDamping = true;
     controls.minDistance = 0.22;
     controls.maxDistance = 1.2;
     controls.maxPolarAngle = Math.PI * 0.49;
+    function fitPortrait() {
+      camera.aspect = innerWidth / innerHeight;
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(0.393, 0.46 / camera.aspect)));
+      camera.updateProjectionMatrix();
+    }
+    fitPortrait();
 
-    // Warm soft studio lighting
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.15));
-    const keyLight = new THREE.DirectionalLight(0xfff8f0, 1.25);
-    keyLight.position.set(0.5, 0.9, 0.7);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.65);
-    rimLight.position.set(-0.6, 0.5, -0.5);
-    scene.add(rimLight);
+    // Seeded textures and pile keep A/B captures identical between reloads.
+    let seed = 6761;
+    const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
+    const TAU = 2 * Math.PI;
+    function paint(w, h, draw, data = false) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      draw(c.getContext('2d'), w, h);
+      const tex = new THREE.CanvasTexture(c);
+      if (!data) tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    function wash(ctx, x, y, rx, ry, stops) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(rx, ry);
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      for (const [t, color] of stops) grad.addColorStop(t, color);
+      ctx.fillStyle = grad;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
+    // Out-of-focus window light, warm bounce from the tabletop.
+    scene.background = paint(1536, 1024, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, w * 0.72, h);
+      g.addColorStop(0, '#a1bccd');
+      g.addColorStop(0.44, '#cad7dd');
+      g.addColorStop(0.81, '#f3dac9');
+      g.addColorStop(1, '#edc4aa');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      wash(ctx, 240, 245, 550, 850, [[0,'#fffaf2f5'],[1,'#fffaf200']]);
+      ctx.filter = 'blur(34px)';
+      ctx.fillStyle = '#fffcf37d';
+      ctx.rotate(0.12);
+      for (const x of [162, 414]) ctx.fillRect(x, -150, 168, 890);
+      ctx.resetTransform();
+      ctx.filter = 'none';
+      for (let i = 0; i < 27; i++) {
+        const r = 10 + random() * 62;
+        wash(ctx, (i % 2 ? 1180 : 0) + random()*356, random()*610, r, r,
+          [[0,'#fff9de4f'],[0.68,'#fff8d939'],[1,'#fffdeb00']]);
+      }
+    });
 
-    // Desk plane
-    const desk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.45, 0.45, 0.014, 64),
-      new THREE.MeshStandardMaterial({ color: 0xf1e5d1, roughness: 0.75, metalness: 0.02 })
-    );
-    desk.position.y = -0.007;
+    scene.add(new THREE.HemisphereLight(0xf4faff, 0xffebe0, 1.46));
+    function softbox(color, power, x, y, z) {
+      const light = new THREE.DirectionalLight(color, power);
+      light.position.set(x, y, z);
+      light.target.position.y = 0.10;
+      scene.add(light, light.target);
+      return light;
+    }
+    const key = softbox(0xfff6eb, 2.02, -0.42, 0.72, 0.46);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    Object.assign(key.shadow.camera, { left:-0.215, right:0.215, bottom:-0.215, top:0.215, near:0.4, far:1.5 });
+    key.shadow.camera.updateProjectionMatrix();
+    key.shadow.radius = 8;
+    key.shadow.blurSamples = 10;
+    key.shadow.normalBias = 0.0006;
+    key.shadow.bias = -0.00024;
+    softbox(0xd3eaff, 0.86, 0.48, 0.31, 0.41);
+    softbox(0xfff6ef, 2.38, 0.22, 0.55, -0.46);
+
+    const maple = paint(1536, 1536, (ctx, w, h) => {
+      const img = ctx.createImageData(w, h);
+      const bands = Float32Array.from({ length: h * 3 }, () => random() - 0.5);
+      for (let j = 0; j < h; j++) {
+        for (let i = 0; i < w; i++) {
+          const x = i / w, y = j / h;
+          const v = j + 12*Math.sin(5*x + 12*y) + 4*Math.sin(11*x - 9*y)
+                    + 1.4*Math.sin(23*x + 18*y) + 0.8*Math.sin(48*x + 23*y);
+          const b = v + h, k = Math.floor(b);
+          const pore = bands[k] + (bands[k+1]-bands[k])*(b-k);
+          const ring = 0.5 + 0.5*Math.cos(v*0.20 + 1.8*Math.sin(0.06*v));
+          const n = 10*pore + 5*Math.sin(v*0.041) - 10*ring**8 + 6*(random()-0.5);
+          const p = 4*(j*w+i);
+          img.data[p] = 224+n;
+          img.data[p+1] = 184+1.2*n;
+          img.data[p+2] = 143+1.3*n;
+          img.data[p+3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    });
+    maple.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const desk = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.31, 0.022, 144),
+      new THREE.MeshStandardMaterial({ map: maple, roughness: 0.69 }));
+    desk.position.y = -0.011;
     desk.receiveShadow = true;
     scene.add(desk);
+    const contact = paint(512,512,(ctx) => {
+      wash(ctx,256,256,256,256,[[0,'#402333dd'],[0.52,'#62373685'],[1,'#673f2a00']]);
+    });
+    function groundShade(x,z,w,d,alpha) {
+      const shade = new THREE.Mesh(new THREE.PlaneGeometry(w,d),
+        new THREE.MeshBasicMaterial({map:contact, transparent:true, opacity:alpha, depthWrite:false}));
+      shade.rotation.x = -Math.PI/2;
+      shade.position.set(x,0.00012,z);
+      scene.add(shade);
+    }
+    groundShade(0,0,0.184,0.164,0.59);
+    groundShade(0,0,0.122,0.107,0.85);
+    for (const s of [-1,1]) groundShade(0.034*s,0.043,0.061,0.067,0.76);
 
-    // Materials (toggle opacity in X-Ray mode)
-    const plushMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff, roughness: 0.92, metalness: 0.0, transparent: true, opacity: 1.0
+    // Cotton microstructure: two oblique projections in object space, never screen noise.
+    const nap = paint(256,256,(ctx,w,h) => {
+      const img = ctx.createImageData(w,h);
+      for (let i=0; i<img.data.length; i+=4) {
+        img.data[i] = random()*255;
+        img.data[i+1] = random()*255;
+        img.data[i+2] = random()*255;
+        img.data[i+3] = 255;
+      }
+      ctx.putImageData(img,0,0);
+    }, true);
+    nap.wrapS = nap.wrapT = THREE.RepeatWrapping;
+    function velvet(map = null) {
+      const mat = new THREE.MeshStandardMaterial({
+        color:0xfcfcff, map, vertexColors:true, roughness:0.92
+      });
+      mat.onBeforeCompile = shader => {
+        shader.uniforms.napTex = { value: nap };
+        shader.vertexShader = 'varying vec3 vPile;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>', '#include <begin_vertex>\n vPile = position * 1000.0;');
+        shader.fragmentShader = 'varying vec3 vPile; uniform sampler2D napTex;\n' + shader.fragmentShader
+          .replace('#include <map_fragment>', `
+            if (vPile.z > 3.0) {
+              #include <map_fragment>
+            }
+            vec3 grain = texture2D(napTex, (vPile.xy + vPile.z * vec2(0.4,0.77))/96.0).rgb
+                       + texture2D(napTex, (vPile.zy - vPile.x * vec2(0.7,0.39))/76.0).rgb - 1.0;
+            diffuseColor.rgb *= 0.98 + 0.090 * grain.b;
+          `)
+          .replace('#include <roughnessmap_fragment>', `
+            #include <roughnessmap_fragment>
+            roughnessFactor = clamp(roughnessFactor + 0.12*grain.r, 0.74, 1.0);
+          `)
+          .replace('#include <normal_fragment_maps>', `
+            #include <normal_fragment_maps>
+            normal = normalize(normal + grain * 0.105);
+          `)
+          .replace('#include <opaque_fragment>', `
+            float fluff = pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0), 2.6);
+            outgoingLight += vec3(1.0,0.95,0.89) * fluff * (0.29 + 0.085*grain.g);
+            #include <opaque_fragment>
+          `);
+      };
+      return mat;
+    }
+    const plushMat = velvet();
+    const fibreMat = new THREE.LineBasicMaterial({
+      color:0xfffcf6, transparent:true, opacity:0.23, depthWrite:false
     });
-    const blushMat = new THREE.MeshStandardMaterial({
-      color: 0xffb3c6, roughness: 0.8, transparent: true, opacity: 0.95
-    });
-    const eyeMat = new THREE.MeshPhysicalMaterial({
-      color: 0x2268c8, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.08
-    });
-    const eyeHighlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const mouthMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.5 });
 
-    // Root robot hierarchy matching exact MuJoCo frames (Three.x = MJ.y, Three.y = MJ.z, Three.z = MJ.x)
     const robotRoot = new THREE.Group();
     scene.add(robotRoot);
+    const { sin, cos, exp, sqrt } = Math;
+    const sq = x => x*x;
+    const gauss = (x,y,z=0) => exp(-(sq(x)+sq(y)+sq(z)));
+    const mm = (x,y,z) => new THREE.Vector3(x/1000,y/1000,z/1000);
 
-    // Torso (fixed on desk)
-    const torsoMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 28), plushMat);
-    torsoMesh.scale.set(0.058, 0.049, 0.052);
-    torsoMesh.position.set(0, 0.050, 0);
-    torsoMesh.castShadow = true;
-    robotRoot.add(torsoMesh);
-
-    // Cute seated paws
-    for (const s of [-1, 1]) {
-      const paw = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), plushMat);
-      paw.scale.set(0.017, 0.015, 0.022);
-      paw.position.set(s * 0.036, 0.017, 0.038);
-      paw.castShadow = true;
-      robotRoot.add(paw);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), plushMat);
-      hand.scale.set(0.014, 0.013, 0.016);
-      hand.position.set(s * 0.048, 0.068, 0.028);
-      robotRoot.add(hand);
+    // Cubic loft through hand-shaped sections. Rows run bottom to top, or root to tip.
+    function section(keys,t) {
+      const last = keys.length-1, u = t*last;
+      const i = Math.min(Math.floor(u),last-1), f = u-i;
+      return keys[i].map((b,k) => {
+        const a = keys[Math.max(0,i-1)][k], c = keys[i+1][k], d = keys[Math.min(last,i+2)][k];
+        return b + 0.5*f*((c-a) + f*((2*a-5*b+4*c-d) + f*(3*(b-c)+d-a)));
+      });
     }
-    // Cinnamon-roll tail
-    const tail = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.008, 14, 28), plushMat);
-    tail.position.set(0, 0.030, -0.055);
-    tail.rotation.y = Math.PI / 2;
-    robotRoot.add(tail);
+    const fibres = [];
+    // Distribute short tapered-looking wisps by triangle area, including the silhouette.
+    function brush(mesh, density) {
+      const {position,normal} = mesh.geometry.attributes;
+      const ix = mesh.geometry.index.array, lines = [];
+      const a = new THREE.Vector3(), b = a.clone(), c = a.clone(), n = a.clone(), v = a.clone();
+      for (let i=0; i<ix.length; i+=3) {
+        a.fromBufferAttribute(position,ix[i]);
+        b.fromBufferAttribute(position,ix[i+1]).sub(a);
+        c.fromBufferAttribute(position,ix[i+2]).sub(a);
+        const count = Math.floor(n.crossVectors(b,c).length()*5e5*density + random());
+        for (let k=0; k<count; k++) {
+          const r = sqrt(random()), s = random()*r;
+          v.copy(a).addScaledVector(b,r-s).addScaledVector(c,s);
+          n.fromBufferAttribute(normal,ix[i]).multiplyScalar(1-r);
+          for (let j=1; j<=2; j++) {
+            const q = ix[i+j], w = j===1 ? r-s : s;
+            n.x += normal.getX(q)*w; n.y += normal.getY(q)*w; n.z += normal.getZ(q)*w;
+          }
+          lines.push(v.x,v.y,v.z);
+          v.addScaledVector(n,0.00019+random()*0.00052);
+          lines.push(v.x+(random()-0.5)*0.00045, v.y-0.00021, v.z+(random()-0.5)*0.00045);
+        }
+      }
+      const buf = new THREE.BufferGeometry();
+      buf.setAttribute('position', new THREE.Float32BufferAttribute(lines,3));
+      const tips = new THREE.LineSegments(buf, fibreMat);
+      mesh.add(tips);
+      fibres.push(tips);
+    }
+    function loft(parent, sample, rows=52, sides=72, mat=plushMat, density=0.52) {
+      const pos=[], index=[], uv=[], colors=[];
+      for (let j=0; j<=rows; j++) {
+        for (let i=0; i<sides; i++) {
+          const angle = TAU*i/sides;
+          const [x,y,z,ao=1] = sample(j/rows,sin(angle),cos(angle));
+          pos.push(x/1000,y/1000,z/1000);
+          uv.push(0.5+x/128,0.5+y/96);
+          colors.push(ao,ao,ao+(1-ao)*0.12);
+          if (j===rows) continue;
+          const k = j*sides+i, next = j*sides+(i+1)%sides;
+          if (j>0) index.push(k,next,k+sides);
+          if (j<rows-1) index.push(next,next+sides,k+sides);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+      geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      geo.setIndex(index);
+      geo.computeVertexNormals();
+      // The first and last rings collapse at each pole. Average their normals.
+      const normals = geo.attributes.normal, sum = new THREE.Vector3();
+      for (const row of [0,rows]) {
+        sum.set(0,0,0);
+        for (let i=row*sides; i<(row+1)*sides; i++) sum.add(new THREE.Vector3().fromBufferAttribute(normals,i));
+        sum.normalize();
+        for (let i=row*sides; i<(row+1)*sides; i++) normals.setXYZ(i,sum.x,sum.y,sum.z);
+      }
+      const mesh = new THREE.Mesh(geo,mat);
+      mesh.castShadow = mesh.receiveShadow = true;
+      parent.add(mesh);
+      if (density) brush(mesh,density);
+      return mesh;
+    }
+    // Sections: centre XYZ, half-width, half-depth, and in-plane section angle.
+    function cushion(parent,keys,shade = () => 1, rows=48, sides=56) {
+      return loft(parent,(t,s,c) => {
+        const [x,y,z,w,d,angle=0] = section(keys,t);
+        const a = angle*Math.PI/180;
+        const px=x+s*w*cos(a), py=y+s*w*sin(a), pz=z+d*c;
+        return [px,py,pz,shade(px,py,pz,t)];
+      },rows,sides);
+    }
+    // Low weighted seat, tucked neck and a convex belly with soft contact darkening.
+    const torsoMesh = cushion(robotRoot,[
+      [0,0,0,0,0],[0,0.5,0,33,31],[0,5,0,46,41],[0,19,1,55,48],
+      [0,38,1,58,51],[0,56,0,55,49],[0,75,-1,49,44],[0,92,-1,43,39],
+      [0,105,0,39,35],[0,114,1,36,31],[0,123,2,29,24],[0,128,2,0,0]
+    ],(x,y,z) => 1 - 0.36*gauss(0,y/12) - 0.21*gauss(0,(y-114)/18)
+      - 0.34*gauss((Math.abs(x)-34)/17,(y-22)/19,(z-42)/22)
+      - 0.29*gauss((Math.abs(x)-36)/16,(y-64)/24,(z-38)/18),72,96);
+    for (const side of [-1,1]) {
+      const foot = cushion(robotRoot,[
+        [32,0,42,0,0],[32,0.5,42,11,13],[33,5,43,17,20],
+        [35,16,45,20,23],[36,26,45,18,21],[36,35,43,12,15],[35,39,42,0,0]
+      ],(x,y,z) => 1 - 0.38*gauss(0,y/8) - 0.25*gauss(0,(z-23)/12));
+      foot.scale.x = side;
+      const hand = cushion(robotRoot,[
+        [25,47,48,0,0],[26,49,48,9,9],[29,56,47,15,14],
+        [35,66,42,16,16],[40,77,34,15,15],[42,85,27,11,11],[42,89,23,0,0]
+      ],(x,y,z) => 1 - 0.24*gauss(0,(z-25)/12) - 0.10*gauss(0,(y-45)/7));
+      hand.scale.x = side;
+    }
+    // A continuous stuffed spiral with domed ends, offset just behind the haunch.
+    const tail = loft(robotRoot,(t,s,c) => {
+      const sweep = TAU*1.24;
+      const a = -1.72 + t*sweep, r = 28-22*t;
+      const end = Math.min(1,t/0.055,(1-t)/0.125);
+      const tube = (10.5-3.3*t)*sqrt(1-sq(1-end));
+      const x = 14 + r*cos(a), y = 38 + r*sin(a);
+      const tilt = Math.atan2(-22*sin(a)+sweep*r*cos(a),-22*cos(a)-sweep*r*sin(a));
+      return [x+tube*s*sin(tilt), y-tube*s*cos(tilt), -43-18*t+c*tube, 0.92+0.08*c*c];
+    },132,44);
 
     // Yaw turntable group at z_yaw = 0.078m
     const yawGroup = new THREE.Group();
@@ -236,59 +467,137 @@
     const rollGroup = new THREE.Group();
     pitchGroup.add(rollGroup);
 
-    // Cinnamoroll wide rounded head (~118mm W x 82mm H x 86mm D)
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 32), plushMat);
-    headMesh.scale.set(0.060, 0.042, 0.044);
-    headMesh.position.set(0, 0.040, 0.006);
-    headMesh.castShadow = true;
+    // Plush over the 118 x 82 x 86 mm shell. Head datum and eye centres are at 155 mm.
+    // Horizontal section = height, half-width, depth radius.
+    const cheeks = [
+      [-45,0,0],[-44,17,14],[-40,36,28],[-33,51,37],
+      [-23,59,41],[-12,62.3,43],[-2,61,43],[9,58,42],
+      [21,52,38],[31,43,31],[39,30,22],[43.5,15,11],[45,0,0]
+    ];
+    const neutral = Math.tan(THREE.MathUtils.degToRad(15));
+    function faceDepth(x,y,c,d) {
+      // Flatten the frontal plane, round the jowls and grow the muzzle out of the skin.
+      const front = Math.max(0,c);
+      const jaw = 2.25*gauss((Math.abs(x)-33)/16,(y+14)/13);
+      const muzzle = 3.15*gauss(x/13,(y+6)/9);
+      const incline = -neutral*y*gauss(0,y/22);
+      return d*c*(1+0.235*(1-c*c)) + front*(jaw + muzzle + incline);
+    }
+    function skinZ(x,y) {
+      let lo=0, hi=1;
+      for (let i=0; i<18; i++) {
+        const mid = (lo+hi)/2;
+        if (section(cheeks,mid)[0]<y) lo=mid;
+        else hi=mid;
+      }
+      const [,w,d] = section(cheeks,(lo+hi)/2);
+      return faceDepth(x,y,sqrt(Math.max(0,1-sq(x/w))),d);
+    }
+    // Painted directly on the curved cloth, including the recess around each glass eye.
+    const rouge = paint(1024,768,(ctx,w,h) => {
+      ctx.fillStyle='#fff';
+      ctx.fillRect(0,0,w,h);
+      ctx.translate(w/2,h/2);
+      ctx.scale(8,8);
+      for (const side of [-1,1]) {
+        wash(ctx,side*35,10.1,13.4,6.2,[
+          [0,'#ff89aecd'],[0.48,'#ff93b4b8'],[0.72,'#ff9db886'],[1,'#ffaecc00']
+        ]);
+        wash(ctx,side*24,0.8,9.4,11.3,[
+          [0,'#384c72c2'],[0.55,'#576c9390'],[0.74,'#7684a841'],[1,'#afa4a900']
+        ]);
+      }
+    });
+    const facePlush = velvet(rouge);
+    const headMesh = loft(rollGroup,(t,s,c) => {
+      const [y,w,d] = section(cheeks,t);
+      const x = s*w;
+      return [x,y,faceDepth(x,y,c,d),1-0.18*gauss(x/34,(y+41)/8)];
+    },104,160,facePlush,0.69);
+    headMesh.position.set(0,0.037,0.006);
     headMesh.name = 'cinnamoroll_head';
-    rollGroup.add(headMesh);
 
-    // Facial features (+15° neutral upward tilt)
+    // Polished oval inserts. Front caps follow the local surface so no gaps open in profile.
+    const iris = paint(256,320,(ctx,w,h) => {
+      const g = ctx.createLinearGradient(0,0,0,h);
+      g.addColorStop(0,'#0c538c');
+      g.addColorStop(0.48,'#128bc5');
+      g.addColorStop(1,'#5bd5ed');
+      ctx.fillStyle=g;
+      ctx.fillRect(0,0,w,h);
+      wash(ctx,128,160,128,160,[[0,'#13468900'],[0.78,'#13468900'],[1,'#1346899f']]);
+      wash(ctx,140,250,98,59,[[0,'#9df6ff88'],[1,'#9df6ff00']]);
+    });
+    const eyeMat = new THREE.MeshPhysicalMaterial({
+      map:iris, roughness:0.30, clearcoat:0.5, clearcoatRoughness:0.19, specularIntensity:0.28
+    });
+    const gloss = new THREE.MeshBasicMaterial({color:0xffffff, toneMapped:false});
     const faceGroup = new THREE.Group();
-    faceGroup.position.set(0, 0.038, 0.045);
-    faceGroup.rotation.x = -THREE.MathUtils.degToRad(15);
-    rollGroup.add(faceGroup);
-
-    for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 20), eyeMat);
-      eye.scale.set(0.0062, 0.0085, 0.0040);
-      eye.position.set(s * 0.023, 0.002, 0.002);
+    headMesh.add(faceGroup);
+    const rx = 6.35, ry = 8.25;
+    for (const side of [-1,1]) {
+      const cx = side*24;
+      const cap = (x,y) => skinZ(cx+x,y) + 2.8*sqrt(Math.max(0,1-sq(x/rx)-sq(y/ry))) - 0.32;
+      const geo = new THREE.BufferGeometry();
+      // Concentric samples keep the specular highlight continuous on the convex lens.
+      const points=[], tex=[], tris=[];
+      for (let j=0; j<=22; j++) {
+        const r = sin(j*Math.PI/44);
+        for (let i=0; i<72; i++) {
+          const a = TAU*i/72, u = r*cos(a), v = r*sin(a);
+          points.push(rx*u/1000,ry*v/1000,cap(rx*u,ry*v)/1000);
+          tex.push(0.5+0.5*u,0.5+0.5*v);
+          if (j===22) continue;
+          const k = j*72+i, next = j*72+(i+1)%72;
+          tris.push(k,k+72,next+72);
+          if (j>0) tris.push(k,next+72,next);
+        }
+      }
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+      geo.setAttribute('uv',new THREE.Float32BufferAttribute(tex,2));
+      geo.setIndex(tris);
+      geo.computeVertexNormals();
+      const eye = new THREE.Mesh(geo,eyeMat);
+      eye.position.x = cx/1000;
       faceGroup.add(eye);
-
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0021, 12, 12), eyeHighlightMat);
-      glint.position.set(s * 0.023 + 0.0018, 0.0055, 0.0055);
-      faceGroup.add(glint);
-
-      const blush = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), blushMat);
-      blush.scale.set(0.0095, 0.0052, 0.003);
-      blush.position.set(s * 0.034, -0.008, -0.004);
-      faceGroup.add(blush);
+      for (const [x,y,r] of [[-1.85,3.05,1.53],[2.03,-2.55,0.69]]) {
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(r/1000,20,14),gloss);
+        dot.position.copy(mm(x,y,cap(x,y)+0.03));
+        dot.scale.set(0.93,1.06,0.38);
+        eye.add(dot);
+      }
     }
-    // Cute small "ω" smile
-    for (const s of [-1, 1]) {
-      const arc = new THREE.Mesh(new THREE.TorusGeometry(0.0048, 0.0012, 10, 20, Math.PI), mouthMat);
-      arc.position.set(s * 0.0046, -0.006, 0.003);
-      arc.rotation.z = Math.PI;
-      faceGroup.add(arc);
+    // One stitched omega, with a soft central cusp and rounded endpoints.
+    const stitch = new THREE.MeshStandardMaterial({color:0x217eae, roughness:0.76});
+    const smile = [[-8.6,-4.3],[-7.25,-6.85],[-4.55,-7.71],[-2.0,-6.97],
+      [0,-4.94],[2.0,-6.97],[4.55,-7.71],[7.25,-6.85],[8.6,-4.3]]
+      .map(([x,y]) => mm(x,y,skinZ(x,y)+0.47));
+    const thread = new THREE.CatmullRomCurve3(smile);
+    faceGroup.add(new THREE.Mesh(new THREE.TubeGeometry(thread,72,0.00091,12,false),stitch));
+    for (const p of [smile[0],smile[smile.length-1]]) {
+      const end = new THREE.Mesh(new THREE.SphereGeometry(0.00091,12,10),stitch);
+      end.position.copy(p);
+      faceGroup.add(end);
     }
 
-    // Left & Right Big Floppy Ears (mounted on head at MJ y = ±0.056, z = 0.036)
+    // Tilted cross sections follow the hanging ear. The tip turns forward and out.
     function makeEar(sideSign) {
       const pivot = new THREE.Group();
-      pivot.position.set(sideSign * 0.056, 0.036, 0.002);
-      const earMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.0175, 0.072, 12, 24), plushMat);
-      earMesh.scale.set(1.15, 1.0, 0.65);
-      earMesh.position.set(sideSign * 0.020, -0.044, -0.004);
-      earMesh.rotation.z = sideSign * 0.24;
-      earMesh.castShadow = true;
-      pivot.add(earMesh);
+      pivot.position.set(sideSign*0.056,0.036,0.002);
+      const ear = cushion(pivot,[
+        [-15,4,1,0,0,-90],[-8,5,0,9,8,-94],[1,5,-1,11,9,-100],
+        [12,1,-3,12,10,-120],[22,-9,-4,13.5,10.8,-137],
+        [30,-22,-4,15.4,11.6,-149],[36,-36,-2,17.4,12,-154],
+        [42,-49,2,19,12.6,-149],[49,-61,7,18.4,12.9,-140],
+        [56,-69,12,15.5,11.3,-132],[62,-74,15,10,7.4,-126],
+        [66,-77,16,0,0,-123]
+      ],(x,y,z,t) => 1-0.21*gauss((x-1)/11,y/18)-0.06*gauss((t-0.52)/0.22,(z+8)/12),88,72);
+      ear.scale.x = sideSign;
       return pivot;
     }
     const earLeftPivot = makeEar(+1);
     const earRightPivot = makeEar(-1);
-    rollGroup.add(earLeftPivot);
-    rollGroup.add(earRightPivot);
+    rollGroup.add(earLeftPivot,earRightPivot);
 
     // Internal X-Ray linkage meshes (driven directly by MuJoCo world coordinates!)
     const xrayGroup = new THREE.Group();
@@ -393,7 +702,13 @@
     window.toggleXray = () => {
       xrayOn = !xrayOn;
       xrayGroup.visible = xrayOn;
-      plushMat.opacity = xrayOn ? 0.28 : 1.0;
+      for (const cloth of [plushMat,facePlush]) {
+        cloth.transparent = xrayOn;
+        cloth.depthWrite = !xrayOn;
+        cloth.opacity = xrayOn ? 0.23 : 1;
+        cloth.needsUpdate = true;
+      }
+      for (const tuft of fibres) tuft.visible = !xrayOn;
       document.getElementById('btn-xray').classList.toggle('active', xrayOn);
     };
     window.toggleAB = () => {
@@ -436,8 +751,7 @@
     });
 
     window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
+      fitPortrait();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
