@@ -5,25 +5,24 @@
 ---
 
 ## 1. 当前阶段
-- **阶段**：Phase 1 调研与 Gate 1 评审包已就绪（**待 GPT Plus 完成 GATE-01 审查后进入 Phase 2 机械建模与 MuJoCo 数字样机**）。
-- **目标方向**：围绕 **IP 玩偶具身智能** 共同打磨产品设想、硬件机电架构、软件/Agent 仓库与可制造结构件（详见 `PROJECT_VISION.md`）。
+- **阶段**：**Phase 2 已启动**（Gate 1 已有条件放行；用户拍板 **玉桂狗 Cinnamoroll** 为 V1 目标 IP；**Phase 2 首要算例《2-RUS 并联颈部可行域/死点/力矩/近距离注视叠加校核》已完成并产出 V0 失败 → V1 优化闭环**）。
+- **下一步重点**：建立显式闭链 **MuJoCo MJCF 玉桂狗数字样机**（含双耳扫掠 + 受推倾覆 + 热电估算）与 **Three.js 实时预览**。
 
 ---
 
 ## 2. 已完成事项与实测验证
-1. **仓库与跨模型协作体系建立**：
-   - `PROJECT_VISION.md`：固化产品愿景、摄影工作室核心场景与 10 大研发板块（不预设电机/DoF/仿真栈）。
-   - `COLLABORATION_PROTOCOL.md`：建立面向 **GPT Plus 有限额度**的 **85/15 门禁式异步协作协议**（5 大核心门禁 + `handoff/` 单轮高密度评审机制）。
-   - 仓库骨架初始化：`git init` 完成，建立 `docs/research/`、`docs/adr/`、`docs/bom/`、`handoff/`、`sim/`、`hardware/`、`firmware/`、`software/`、`README.md`、`.gitignore`。
-2. **Phase 1 全球技术、头部角色机器人与开源参考库调研完成**：
-   - `docs/research/01_landscape_and_actuators.md`：覆盖 Reachy Mini、Moflin、LOVOT、Eilik/EMO、Disney Research、Feetech STS3032/SCS0009、Dynamixel XL330、无刷/步进/绳驱对比与本机仿真约束。
-   - `docs/research/02_sota_character_robots_and_oss.md`：补全 **Disney × NVIDIA Olaf (`arXiv:2512.16705`) & `newton-physics/newton`**、**首形科技（AheadForm）/ 胡宇航（Emo & `SelfSimRobot`）**、**Sphero 闪电麦昆**、**乐森变形金刚**拆解，以及首形实习作品集 + 社媒共建差异化卖点。
-   - 本地已浅克隆开源研究仓库至 `references_oss/`（已 `.gitignore`）：`pollen-robotics/reachy_mini`、`H-Y-H-Y-H/SelfSimRobot`。
-   - 产出修订版单轮门禁评审包：`handoff/GATE-01_FOR_GPT.md`（去除单一摄影工作室绑定，纳入仿真/CAD/机电/算法先行与首形作品集视角）。
-3. **CAD 技能与本机 SolidWorks 环境就绪**：
-   - 项目根：`D:\Workspace\01_Projects\玩偶`；CAD 目录：`D:\Workspace\01_Projects\玩偶\cad`；输出工作区：`D:\Workspace\01_Projects\玩偶\cad\workspace`。
-   - `XiaoGuai23/cad-operations-skill`（v2.16.0）安装完毕，项目级 Skill（10 个）已同步至 `.agents\skills\` 与 `cad\.agents\skills\`，命令行封装 `cad\cad-skill.cmd`，**`tests/smoke_test.py` 全量通过（Exit 0）**。
-   - **SOLIDWORKS 2026**（`34.2.1.0002`）位于 `C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS\SLDWORKS.exe`，`.venv` 的 `win32com.client` 导入通过。
+1. **ADR-001 架构冻结（Phase 2 数字验证基线）**：
+   - `docs/adr/ADR-001_cinnamoroll_v1_architecture.md`：固化 Gate 1 审查结论 + 玉桂狗 200 mm 坐姿五轴拓扑（下层独立 Yaw 轴承 + 上层中央十字铰 2-RUS 双推杆 Pitch/Roll + 头部两侧 2-DoF 轻量化大耳朵；随头单眼蓝瞳相机 + 固定躯干三麦 + 头顶/背部触摸）。
+2. **Phase 2 第一优先级工程算例完成（实测代码与诊断图）**：
+   - 脚本：`sim/phase2_neck_feasibility.py`；报告：`sim/outputs/neck_feasibility_report.json`；叠加诊断图：`sim/outputs/cinnamoroll_neck_feasibility_map.png`。
+   - **关键物理发现（直接复现并解决了 Gate-01 预警的两个致命机构坑）**：
+     - 初版几何（`a=22, b=22, r_horn=14, L=36 mm`）在组合极值 `(Pitch +30°, Roll ±15°)` 处发生**死点锁死**（`min_lever_arm_ratio = 0.03`）且竖直安装球头摆角达 **`40.86°`** 必然卡死；
+     - 优化至 **V1 参数（`a=18, b=18, r_horn=20, L=44 mm` + 鱼眼轴承改 Y 轴穿销安装使俯仰自由旋转）** 后：目标箱体 `Pitch [-15°,+30°] × Roll [±15°]` **100% 可达**，最小力臂比提升至 **`0.757`**，最大鱼眼侧摆降至 **`15.8°`**（< 20° 限值）；最坏工况（0.30 kg 含双耳与皮套 + 0.025 N·m 领口毛绒阻力 + 动态加速）单杆峰值力 `5.37 N`、单舵机峰值力矩 `0.096 N·m`（×1.5 余量 = `0.144 N·m`，保持力矩 `0.048 N·m`）。
+     - 近距离注视验证：无中性仰角时 0.35 m 看人需抬头 `44.6°`（超限 `30°`）；加 **+15° 中性面仰角**后 0.35–1.20 m 所需颈部俯仰降至 **`29.6°–1.0°`**，全段落在可行域内。
+3. **前期仓库、调研与 CAD 基础设施**：
+   - `PROJECT_VISION.md`、`COLLABORATION_PROTOCOL.md`、`docs/research/01_landscape_and_actuators.md`、`02_sota_character_robots_and_oss.md`、`handoff/GATE-01_FOR_GPT.md`、`handoff/GATE-01_GPT_REVIEW.md`。
+   - `references_oss/` 已浅克隆 `pollen-robotics/reachy_mini`（含 247 个 3D/MuJoCo LFS 资产）与 `H-Y-H-Y-H/SelfSimRobot`。
+   - `XiaoGuai23/cad-operations-skill`（v2.16.0）安装完毕且 `tests/smoke_test.py` 全过；本机 **SOLIDWORKS 2026**（`34.2.1.0002`）与 `win32com.client` 就绪。
 
 ---
 

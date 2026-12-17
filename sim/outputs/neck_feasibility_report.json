@@ -1,0 +1,72 @@
+{
+  "geometry_mm": {
+    "a_mm": 18.0,
+    "b_mm": 18.0,
+    "h_u_mm": 0.0,
+    "r_horn_mm": 20.0,
+    "h_servo_mm": 44.0,
+    "rod_len_mm": 44.0,
+    "horn_limit_deg": 60.0,
+    "rod_end_misalign_limit_deg": 20.0
+  },
+  "load_assumptions": {
+    "head_mass_nominal_kg": 0.24,
+    "head_mass_worst_kg": 0.3,
+    "cg_x_mm": 12.0,
+    "cg_z_mm": 38.0,
+    "I_pitch_kgm2": 0.001,
+    "I_roll_kgm2": 0.0014,
+    "alpha_pitch_rads2": 18.0,
+    "alpha_roll_rads2": 15.0,
+    "plush_resist_nm": 0.025,
+    "eye_height_m": 0.155,
+    "eye_lateral_offset_m": 0.024,
+    "human_eye_height_m": 0.5,
+    "neutral_face_tilt_deg": 15.0
+  },
+  "target_workspace_deg": {
+    "pitch_up": [
+      -15.0,
+      30.0
+    ],
+    "roll": [
+      -15.0,
+      15.0
+    ]
+  },
+  "target_box_results": {
+    "all_points_within_mechanical_limits": true,
+    "min_lever_arm_ratio": 0.757,
+    "max_ball_joint_swing_deg": 15.8,
+    "peak_rod_force_worst_N": 5.37,
+    "hold_servo_torque_worst_Nm": 0.0478,
+    "peak_servo_torque_nominal_Nm": 0.0864,
+    "peak_servo_torque_worst_Nm": 0.096,
+    "required_torque_with_1_5x_margin_Nm": 0.1439,
+    "sts3032_stall_Nm_ref_only": 0.4413,
+    "scs0009_stall_Nm_ref_only": 0.2256
+  },
+  "near_field_gaze": {
+    "eye_height_m": 0.155,
+    "human_eye_height_m": 0.5,
+    "required_elevation_at_0_35m_deg": 44.59,
+    "required_elevation_at_0_60m_deg": 29.9,
+    "required_elevation_at_1_20m_deg": 16.04,
+    "neck_pitch_needed_at_0_35m_with_0deg_bias": 44.59,
+    "neck_pitch_needed_at_0_35m_with_15deg_bias": 29.59,
+    "monocular_parallax_at_0_35m_deg": 3.92,
+    "monocular_parallax_at_1_20m_deg": 1.15
+  },
+  "tip_over_and_slip": {
+    "total_mass_kg": 0.72,
+    "base_front_margin_mm": 52.0,
+    "push_height_mm": 180.0,
+    "critical_tip_force_N": 2.04,
+    "critical_slip_forces_N": {
+      "mu_0.20": 1.41,
+      "mu_0.35": 2.47,
+      "mu_0.60": 4.24
+    },
+    "note": "With silicone anti-slip pad (mu>=0.60), tipping occurs before slipping; lowering CG & widening base >110 mm improves margin."
+  }
+}
