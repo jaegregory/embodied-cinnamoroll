@@ -1,0 +1,3 @@
+@echo off
+echo Starting Rerun.io Mechatronics Web Viewer at http://127.0.0.1:9090 ...
+wsl -d Ubuntu-24.04 -- bash -lc "cd '/mnt/d/Workspace/01_Projects/玩偶/sim' && ~/venvs/cinnamoroll-sim/bin/python rerun_viewer.py --web"

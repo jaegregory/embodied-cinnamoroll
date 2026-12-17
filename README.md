@@ -54,6 +54,7 @@
 | [cad/workspace/gate02_core/README.md](cad/workspace/gate02_core/README.md) | **R1 26 件参数化内骨架 STEP 总成**与 SOLIDWORKS 2026 导入说明 |
 | [docs/research/01_landscape_and_actuators.md](docs/research/01_landscape_and_actuators.md) | Reachy Mini / Moflin / LOVOT / Eilik / 微型执行器调研 |
 | [docs/research/02_sota_character_robots_and_oss.md](docs/research/02_sota_character_robots_and_oss.md) | Disney Olaf / Newton / 首形科技 AheadForm / 闪电麦昆 / 乐森拆解 |
-| [docs/bom/v1_bom_draft.md](docs/bom/v1_bom_draft.md) | V1 动态可采购 BOM 清单（全机 ~¥2,165；单轴先验台架 ¥390） |
+| [docs/bom/v1_bom_draft.md](docs/bom/v1_bom_draft.md) | V1 动态可采购 BOM 清单（全机 ~¥2,235；单轴先验台架 ¥390） |
+| [hardware/README.md](hardware/README.md) | 系统级电源分配、双串口隔离与传感器电气接线拓扑图 |
 | [COLLABORATION_PROTOCOL.md](COLLABORATION_PROTOCOL.md) | Antigravity + GPT Plus 门禁式低额度跨模型协作协议 |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | 实时研发进度、验证数据与避坑台账 |
