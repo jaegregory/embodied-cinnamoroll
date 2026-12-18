@@ -1,69 +1,56 @@
-# PROJECT_STATUS — IP 玩偶具身智能（Embodied AI IP Doll）
+# Embodied AI Companion — Cinnamoroll 5-DoF 项目实时进度台账
 
-> 最后更新：2026-12-18｜维护者：Antigravity（准备与 GPT-6.3 / Codex 联合推进）
-
----
-
-## 1. 当前阶段
-- **阶段**：**真实 MakerWorld 情人节限定玉桂狗 `.3mf`（49.5 万面）已拉取、缩放到 200 mm、切分 4 块多色 `.glb`（`body/head/ear_left/ear_right`）并挂载进 `http://127.0.0.1:8788/`（500 Hz MuJoCo 真实闭链驱动 + X-Ray 双推杆透视 + 一键切回程序毛绒）！**
-- **最新完成**：
-  - R2 骨架 vs 真实玉桂狗轮廓正交拟合对比图 `sim/outputs/cinnamoroll_shell_vs_r2_fit.png`（抓出躯干 X 深度 `96 vs 78 mm`、大耳云朵外展倾角 `30° vs 55–60°`、真实眼位 `|Y|=39.5, Z=143.5` 3 处 R3 精修项）；
-  - 2025–2026 爆款商业化 AI 陪伴产品调研 `docs/research/03_commercial_ai_companions_2025_2026.md`（芙崽 Fuzozo / Ropet / Mirumi / SwitchBot KATA Friends / Takway Sweekar / NICOBO / BubblePal）；
-  - GPT 下一轮任务单 `handoff/TASK_GPT_R3_SHELL_FIT.md`（R3 外壳贴合精修 + Gate-03 交互审查）。
-- **下一步**：
-  1. 线下核实飞特卖家精确后缀/图纸后下 **¥390 单轴先验台架**，实测后跑 `firmware/benchtop_servo_test.py`；
-  2. 将实测孔距/花键回灌至 R3 可打印版，发嘉立创 3D 打印；
-  3. 同步进行 P4 五人无声盲测（可在 MakerWorld/Sketchfab/Tripo3D 选一个高颜值玉桂狗 `.glb/.stl` 放进 `assets/` 绑定到 5-DoF 骨骼用于社媒展示）。
+> **最后更新**：2026-12-19 03:07 (UTC+8)
+> **GitHub 公开仓库**：https://github.com/jaegregory/embodied-cinnamoroll （分支 `main`）
+> **工作区根目录**：`D:\Workspace\01_Projects\玩偶`
+> **本文件为跨会话 / 跨 Agent 接力唯一进度真源（不掺水、不夸大，严格区分仿真与实机边界）。**
 
 ---
 
-## 2. 已完成事项与实测验证
-1. **ADR-002 & Gate-02 审查闭环（2026-12-18）**：
-   - `handoff/GATE-02_GPT_REVIEW.md` + `docs/adr/ADR-002_gate02_mechanical_and_drive_freeze.md`：采纳**偏置 m0.8 24T/36T 齿轮副保 Ø10 中央过线孔**、**头侧 2-DoF 大耳严格限平滑力矩 ≤0.049 N·m**、**有条件放行 ¥390 单轴台架 + R1 三维验证件 + P4 盲测**（整机采购继续暂缓）。
-   - **已落地的 4 项 Gate-02 纠偏与复跑实测（MuJoCo 4.2.0 全绿）**：
-     - BOM 修正：`ST-3032-C001` 全长 `32×12×27.5 mm`、`SCS0009` 碳膜电位器/额定 `0.0735 N·m`、电源升级 6V/8A 限流 + `R_path=0.12 Ω`（2.2 A 压降至 **`5.74 V`**，满足 ≤0.5 V 压降）；
-     - Case 3 耳部改为 C² 连续 1.1 Hz 反相波 + 平滑下垂：峰值耳轴力矩从 `0.141 N·m` 降至 **`0.0127 N·m`**（< `0.049 N·m` 1.5× 额定限值），颈部横滚耦合仅 `0.029 N·m`，0 碰撞；
-     - Case 5 改用 `mj_applyFT` 精确施加于 `z = 180 mm` 顶点：`model_total_mass = 0.746 kg`，理论静倾覆 **`2.12 N`** vs MuJoCo 实测 **`2.13 N`**（0.5% 吻合，彻底消除原 CoM `154 mm` 推力点偏差）；
-     - P3 补测 `0.35 m` 精确近场边界目标：右眼 FOV 可见，稳态脸朝向误差 **`1.45°`**。
-2. **R1 26 件参数化三维内骨架 STEP 验证包（GPT 产出，已纳管 Git）**：
-   - `cad/workspace/gate02_core/`（含 `build.cjs`、`make_parts.py`、`sweep.py`、`README.md` 及 `step/00_NEUTRAL.step` + 26 个独立 STEP 零件，已将 `node_modules`/`com_runtime`/`history`/`*.zip` 排除在 `.gitignore` 外）。
-   - 27 个 STEP 全通过 OpenCascade.js 几何回读，中位 0 体积重叠，1,426 姿态叉架最小分离量 `0.842 mm`。
-2. **Phase 2 第一优先级几何与静动力学算例**：
-   - `sim/phase2_neck_feasibility.py`、`sim/outputs/neck_feasibility_report.json`、`sim/outputs/cinnamoroll_neck_feasibility_map.png`。
-   - 发现并解决 V0 死点（`min_lever_arm_ratio: 0.03 → 0.757`）与球头卡死（改为 **Y 轴穿销鱼眼轴承**，`40.86° → 15.8°`）；验证 `+15°` 中性面仰角让 0.35–1.20 m 注视全段落入可行域。
-3. **Phase 2 显式闭链 MuJoCo 4.2.0 模型与 P2 五工况验收全通过（实测数据）**：
-   - 生成器：`sim/build_mjcf.py`（产出 `cinnamoroll_5dof.xml` / `_worst.xml` / `_freebase.xml`）；验证套件：`sim/run_p2_verification.py`；报告与图：`sim/outputs/p2_verification_report.json`、`sim/outputs/p2_mujoco_verification.png`。
-   - **闭链残差**：`dt=2ms` 峰值 **`0.0118 mm`**，`dt=1ms` 峰值 **`0.0031 mm`**（远优于 ≤0.5 mm 判据）；无假头部伺服，稳态跟踪误差 Pitch `0.069°` / Roll `0.164°`。
-   - **步长减半收敛**：非冲击峰值力矩变化 **`1.883%`**（优于 ≤5% 判据）。
-   - **大耳扫掠间隙（H3 验证）**：最坏低头歪头（`Pitch -15°, Roll +15°, 右耳垂 -18°`）下耳尖离桌 **`41.95 mm`**，**0 桌面碰撞**；但 2.2 Hz 阶跃急振时耳轴瞬态峰值力矩达 `0.141 N·m`，验证了耳朵必须采用平滑 S 曲线/最小急动度轨迹。
-   - **包绒温升与母线压降（Case 4）**：持续抬头 +25° 稳态 30 min 后，最坏包绒（`Rth=45 K/W`）壳温约 **`39.48°C`**（<60°C 触摸安全线）；5 轴峰值 2.2 A 下母线估算 `5.45 V`（需后续按低头前倾工况补充最坏保持电流复核）。
-   - **自由底座受推测试（Case 5）**：光滑桌面（`μ=0.25`）`1.51 N` 先滑移；硅胶防滑垫（`μ=0.60`）`1.87 N` 微滑、`2.47 N` 倾覆 >3°（与解析估算 `2.04 N` 吻合）。
-4. **MuJoCo + Three.js 玉桂狗实时预览与静音生命感逗玩台（Live Studio）**：
-   - `sim/live_studio/server.py` + `sim/live_studio/index.html` + Windows 一键启动脚本 `sim/start_live_studio.cmd`。
-   - 500 Hz MuJoCo 真实闭链物理驱动 50 Hz WebSocket 推流；内置分层程序化生命感引擎（呼吸、微耳颤、拍手惊吓预备/过冲、注意力习惯化、点击头顶摸头打断、困倦打盹）+ **X-Ray 透视双推杆** + **P4 A/B 错时盲测切换** + 录屏纯净模式。
-5. **WSL 原生 MuJoCo 避坑经验**：
-   - Windows 本机 SAC 拦截 `mujoco.dll`（实测 4.2.0 与 3.2.7 均被拦）→ **已通过 WSL `Ubuntu-24.04` 原生 Linux 虚拟环境（`~/venvs/cinnamoroll-sim`，Python 3.12 + MuJoCo 4.2.0）完美解决**，直接读写 `/mnt/d/Workspace/01_Projects/玩偶` 并映射 `127.0.0.1:8788` 给 Windows 浏览器。
-3. **前期仓库、调研与 CAD 基础设施**：
-   - `PROJECT_VISION.md`、`COLLABORATION_PROTOCOL.md`、`docs/research/01_landscape_and_actuators.md`、`02_sota_character_robots_and_oss.md`、`handoff/GATE-01_FOR_GPT.md`、`handoff/GATE-01_GPT_REVIEW.md`。
-   - `references_oss/` 已浅克隆 `pollen-robotics/reachy_mini`（含 247 个 3D/MuJoCo LFS 资产）与 `H-Y-H-Y-H/SelfSimRobot`。
-   - `XiaoGuai23/cad-operations-skill`（v2.16.0）安装完毕且 `tests/smoke_test.py` 全过；本机 **SOLIDWORKS 2026**（`34.2.1.0002`）与 `win32com.client` 就绪。
+## 1. 一句话现状（真实水位）
+- **数字骨架 V1（R6）已正式封板**，但**尚未采购任何硬件、尚未 3D 打印实物、尚未在真机上跑过控制或 RL**。
+- **软件仿真与原型**：MuJoCo 4.2.0 闭链物理仿真、2D→5DoF 节拍编译器（Track A）、毛绒阻力残差 RL（Track B，纯仿真假设参数）、以及 Codex 刚写完但未提交的「R6 统一模型 + 实体 AI 管家（`butler.py`/`butler.js`）」均已落盘。
+- **客观求职定位**：仅凭当前电脑仿真或“装出一台 5 轴有线版但不做真机训练/实验改进”，**不够投具身算法/RL 实习**，投机电/系统岗仅刚过及格线；真正建立竞争力必须补齐**真机装配 + 实测对比数据 + 自己讲得透的工程/算法闭环**。
 
 ---
 
-## 3. 本机踩坑记录（已解决 & 已知约束）
-1. **Windows 智能应用控制（SAC）拦截未签名二进制**：
-   - `ezdxf` Cython `.pyd` 被 SAC 拦截 → **已解决**：在 `.venv\Lib\site-packages\sitecustomize.py` 默认写入 `EZDXF_DISABLE_C_EXT=1`，纯 Python 模式稳定运行。
-   - `.venv\Scripts\cad-skill.exe` 包装器被 SAC 拦截 → **已解决**：统一走已签名的 `.venv\Scripts\python.exe -B -m cad_skill_core.cli` 或 `D:\Workspace\01_Projects\玩偶\cad\cad-skill.cmd`。
-   - `cadquery-ocp-novtk` / `build123d` 的 `OCP.pyd` 被 SAC 拦截 → **已知边界**：重型 3D B-Rep / 曲面外观壳体 / 装配干涉直接走本机 **SOLIDWORKS 2026**（含 `win32com.client` COM 自动化）；2D DXF/PDF 与轻量纯 Python 3D 骨架走 `cad-operations-skill`。
-2. **Windows 缺少 `⌀` (`U+2300`) 直径符号字形**：
-   - 默认 `font-policy.yaml` 在 `engineering` 角色下未列 Windows 自带的 `Segoe UI Symbol` → **已解决**：在 `font-policy.yaml` 的 `engineering` 回退列表追加 `Segoe UI Symbol` 与 `DejaVu Sans`，机械 2D 出图与冒烟测试全通过。
+## 2. 已完成与未完成分层实盘清单
+
+| 层次 | 真实状态 | 关键文件 / 数据 | 明确边界（尚未完成） |
+|---|---|---|---|
+| **① 外观参考壳** | ✅ 已替换为无爱心干净坐姿玉桂狗 | `assets/cinnamoroll_clean_200mm.stl`（MakerWorld `1626513`，315k 面水密）与 `assets/cinnamoroll_parts/full_cinnamoroll.glb`（88k 面无缝 4 骨骼蒙皮） | 仅作开发参考与网页皮肤；量产/实机皮套改用淘宝 22–25 cm 毛绒公仔或定制布料版型 |
+| **② 内部机械骨架** | ✅ **R6 正式冻结**（不再开新 Gate） | `cad/workspace/gate02_r6/00_FULL_R6_YUP.step` / `ZUP.step`、`handoff/V1_CAD_FREEZE.md`、`cad/workspace/gate02_r6/R6_neck_single_ear.zip`（12 刚性件 + 1 TPU 耳骨，水密 STL） | 225 mm 严格左右对称，5 轴（颈 3 + 双耳 2，预留静态眼模块化前脸给 V1.5 机械眨眼），±25° 偏航，钨合金配重 196.27 g，整机估 701 g，电池间隙 1.35 mm，肩麦 1.546 mm，全表面包覆余量 ≥3.01 mm，48/48 STEP、946 对 0 干涉。**舵机到货前仍需实物复核 3 项尺寸（机壳/花键/出线包络）** |
+| **③ 硬件 BOM & 接线** | ✅ 选型已定，🟡 未采购、未画 PCB | `docs/bom/v1_bom_draft.md`（整机约 ¥2,235）、`hardware/cinnamoroll_wiring_diagram.png` | 核心执行器：`STS3032`×3 + `SCS0009`×2。**用户明确要求 0 锡焊拼积木路线**（飞特 3-Pin 插头 + `FE-URT-1` / 微雪 ESP32-S3 驱动板 + DC 圆口电源 + 螺母槽/自攻螺丝，不用热熔螺母）。0 锡焊有线桌面版：3 舵机最小试装约 ¥400，完整 5 轴约 ¥600；头号易损件为 `SCS0009`、M2 鱼眼球头、3-Pin 细线 |
+| **④ R6 动力学仿真** | ✅ MuJoCo 4.2.0 复测通过 | `sim/verify_r6_final/r6_final.xml`、`results.json`、`comparison.png` | 196 g 配重下重心 62.3 mm、最弱方向失稳力 1.053 N（较 103 g 提升 16.4%）、闭链残差 ≤0.00823 mm、耳轴峰值力矩 < 额定 8%、快速转向瞬时误差 7.16° |
+| **⑤ Track A：2D 动画→5DoF 节拍** | ✅ 框架与 5 套预设跑通 | `ai_motion/schema.py`、`ai_motion/vlm_video_extractor.py`、`ai_motion/primitives_library.json` | R6 硬限位编译器（Yaw ±25°、耳速 ≤2.8 rad/s）已验证；**尚未喂入真实 2D 动画 MP4/GIF 用真实 VLM API 现场抽取** |
+| **⑥ Track B：5 轴残差 RL** | ✅ 纯仿真训练跑通（73.9s / 7,200 回合） | `rl/plush_env.py`、`rl/train_residual_plush_rl.py`、`rl/checkpoints/r6_plush_residual_mlp.npz`、`rl/outputs/residual_rl_training_and_eval.png` | 基于 `r6_final.xml` 注入假设的非线性毛绒阻尼 + ±1.3°–2.3° 死区 + 20 ms 延迟：10 组未见域随机化测试 RMSE 从 `5.065° → 2.390°`（-52.8%），峰值 `19.984° → 14.875°`。**局限：毛绒阻力为数学假设，尚未做真机实测与 Sim-to-Real 迁移** |
+| **⑦ Live Studio + 实体 AI 管家** | 🟡 **Codex 刚改完、未提交未重启 8788** | **未提交修改**：`sim/live_studio/butler.py`、`butler.js`、`test_studio.py`、`server.py`、`index.html`、`README.md`、`.gitignore` | Codex（GPT-6.3 Astra）在 02:50 额度耗尽前已写完 R6 `r6_final.xml` 切换 + 本地/云端 AI 管家（待办/提醒/记忆/动作联动）并在临时端口 39701 跑通 4 组自动化测试（闭链残差 0.141 mm），最后卡在“旧版后端兼容性”断掉。**新对话启动后需先检查 `git diff`、跑 `test_studio.py`、重启 `127.0.0.1:8788` 并提交** |
+| **⑧ 嵌入式固件 & 实机感知** | ❌ 未开始 | 仅有电脑端测试脚本 `firmware/benchtop_servo_test.py` | 桌面有线版可先用笔记本摄像头（人脸跟踪）+ 电脑麦 + **STS3032 电流/位置残差检测拍头**（0 额外传感器）；无线版后期再上 ESP32-S3 固件 + 机内微镜头 + 3 麦 |
 
 ---
 
-## 4. 下一步（待与用户 + GPT-6.3 协作启动）
-1. **明确 IP 玩偶具身智能的产品定位与第一代 MVP 边界**：
-   - 形态定位（桌面陪伴玩偶 / 可动关节手办 / 挂件机器人？尺寸区间与自由度 DoF？）
-   - 交互模态（端侧/云端语音、表情屏幕/眼神舵机、触觉/IMU 反馈、情感记忆与 Agent 性格？）
-   - 成本与制造目标（3D 打印开源原型 vs 可量产注塑/硅胶/毛绒内胆方案？）
-2. **搭建主仓库骨架**：在 `D:\Workspace\01_Projects\玩偶\` 初始化 Git 仓库与模块划分（如 `docs/`、`cad/`、`hardware/`、`firmware/`、`software/`）。
-3. **（按需）接入 SolidWorks MCP / COM 脚本**：若需要 AI 直接驱动本机 SOLIDWORKS 2026 生成 `.SLDPRT` / `.SLDASM`，按 `cad/cad-operations-skill/references/solidworks-mcp.md` 接通 COM/MCP。
+## 3. 运行环境速查（避免重复排错）
+- **Windows SAC（Smart App Control）**：原生 Windows 会拦截未签名 `.pyd/.dll/.exe`（如 `mujoco.dll`、`OCP.pyd`、`cad-skill.exe`）。
+- **已验证无阻路径**：
+  - **WSL2 `Ubuntu-24.04`**：`/home/czj/venvs/cinnamoroll-sim/bin/python`（Python 3.12，20 核 CPU + `RTX 3060 Laptop 6GB`，已装 `mujoco 4.2.0`、`rerun-sdk 0.47.0`、`trimesh`、`fast-simplification`、`fastapi`、`uvicorn`、`scipy`、`matplotlib`）。
+  - **Node 24 + OpenCascade.js WASM**：`cad/workspace/gate02_core/node_modules/`（GPT 生成/回读 STEP 专用）。
+  - **SOLIDWORKS 2026**：`C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS\SLDWORKS.exe` + `pywin32` COM。
+- **后台进程提示**：旧会话关闭后若需启动网页预览，在 WSL 运行 `cd /mnt/d/Workspace/01_Projects/玩偶/sim/live_studio && ~/venvs/cinnamoroll-sim/bin/python server.py`（端口 `8788`）。
+
+---
+
+## 4. 已拍板的硬约束与用户偏好（新会话严格遵守）
+1. **沟通风格铁律**：**严禁夸大吹捧词（如“炸裂”“王炸”“降维打击”）和鼓励废话**；**严禁主动提期末考、刷均分、申德国**；只给冷峻、客观、真实的工程水位判断。
+2. **链接铁律**：提到任何 GitHub 仓库、论文、官网，**必须直接写成可点击 Markdown 链接**，禁止只写反引号名称。
+3. **产品与技术边界**：
+   - 不使用 `xiaozhi-esp32`；走端云结合「活人感 + 服务感」实体 AI 管家载体（分速度反射层 + 思考过渡动作 + 边说边动 + 长期记忆/自进化）。
+   - 不强行把热管理当创新点（只保留防堵转安全底线）。
+   - 硬件优先 **0 锡焊拼积木路线**。
+   - **GPT（Codex）用中档（Medium）即可**，无需开 Ultra。
+
+---
+
+## 5. 新对话最直接的可选下一步
+1. **收尾 Codex 未提交的 R6 + 实体管家代码**：审查 `sim/live_studio/` 改动 → 跑 `test_studio.py` → 重启 `127.0.0.1:8788` 实测 → 整理提交到 GitHub（顺手把 `cad/workspace/gate02_r2/step/*.SLD*` 加进 `.gitignore`）。
+2. **整理 0 锡焊最小采购清单**（`docs/bom/MINIMAL_SHOPPING_LIST.md`）：区分 3 舵机试装（~¥400）与完整 5 轴有线版（~¥600），标清易损件与嘉立创打印参数。
+3. **选定 1 个核心学习/实验主攻点**：按用户节奏带学分层架构（大脑/中脑/小脑）、跑真实 2D 视频 VLM 抽取，或等实机到货后做真机 Sim-to-Real 对比实验。
