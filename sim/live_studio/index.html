@@ -780,7 +780,7 @@
       return t * t * (3 - 2 * t);
     }
 
-    gltfLoader.load('/assets/cinnamoroll_parts/full_cinnamoroll.glb?v=clean', (gltf) => {
+    gltfLoader.load('/assets/cinnamoroll_parts/full_cinnamoroll.glb?v=clean_stl1', (gltf) => {
       gltf.scene.traverse((n) => {
         if (!n.isMesh) return;
         const geo = n.geometry;
@@ -794,15 +794,15 @@
           const vx = pos.getX(i); // Three.x = MJ.y (+left, -right)
           const vy = pos.getY(i); // Three.y = MJ.z (0..0.200m)
 
-          // Ear mask (ears hang down to y~0.095m beyond |x|>0.058m)
-          const earThresh = 0.056 + Math.max(0, Math.min(0.070, 0.178 - vy)) * 0.25;
+          // Ear mask for clean sitting Cinnamoroll (1626513): cheeks |x|~78mm at y=115, crown ~58mm at y=175
+          const earThresh = 0.068 + Math.max(0, Math.min(0.065, 0.172 - vy)) * 0.28;
           let wL = 0, wR = 0;
-          if (vy > 0.090) {
-            if (vx > 0) wL = smoothstep(earThresh - 0.008, earThresh + 0.014, vx);
-            else wR = smoothstep(earThresh - 0.008, earThresh + 0.014, -vx);
+          if (vy > 0.062) {
+            if (vx > 0) wL = smoothstep(earThresh - 0.010, earThresh + 0.016, vx);
+            else wR = smoothstep(earThresh - 0.010, earThresh + 0.016, -vx);
           }
-          // Smooth neck blend zone y in [0.098, 0.116] (keeps heart & torso fixed, stretches plush neck!)
-          const wUpper = smoothstep(0.098, 0.116, vy);
+          // Smooth neck blend zone y in [0.072, 0.088] (sits cleanly above torso & paws, stretches smoothly!)
+          const wUpper = smoothstep(0.072, 0.088, vy);
           const wEarSum = wL + wR;
           const wHead = Math.max(0, wUpper - wEarSum);
           const wTorso = Math.max(0, 1.0 - wHead - wL - wR);
@@ -822,12 +822,12 @@
 
         const torsoBone = new THREE.Bone();
         const headBone = new THREE.Bone();
-        headBone.position.set(0, 0.118, 0);
+        headBone.position.set(0, 0.084, 0);
         headBone.rotation.order = 'YXZ'; // exact MuJoCo Yaw(+Y) -> Pitch(-X) -> Roll(+Z)
         const earLBone = new THREE.Bone();
-        earLBone.position.set(0.060, 0.044, 0);
+        earLBone.position.set(0.076, 0.056, 0);
         const earRBone = new THREE.Bone();
-        earRBone.position.set(-0.060, 0.044, 0);
+        earRBone.position.set(-0.076, 0.056, 0);
         headBone.add(earLBone, earRBone);
         torsoBone.add(headBone);
 
