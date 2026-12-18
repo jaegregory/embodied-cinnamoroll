@@ -1,0 +1,380 @@
+{
+  "schema_version": "1.0-r6",
+  "r6_limits_deg": {
+    "yaw": [
+      -25.0,
+      25.0
+    ],
+    "pitch": [
+      -14.5,
+      29.5
+    ],
+    "roll": [
+      -14.5,
+      14.5
+    ],
+    "ear_l": [
+      -20.0,
+      52.0
+    ],
+    "ear_r": [
+      -20.0,
+      52.0
+    ]
+  },
+  "primitives": [
+    {
+      "id": "happy_cloud_hop",
+      "label_zh": "☁️ 开心扑耳起飞",
+      "emotion": "joyful",
+      "source": "2D_anime_curated_cinnamoroll_flight",
+      "description": "经典大耳狗起飞前蓄力：先微低头缩耳蓄力 180ms，再欢快昂头、双耳同步轻盈扑腾并带滞后回落。",
+      "beats": [
+        {
+          "duration_s": 0.32,
+          "yaw_deg": 0.0,
+          "pitch_deg": -8.0,
+          "roll_deg": -4.0,
+          "ear_l_deg": -10.0,
+          "ear_r_deg": -10.0,
+          "ease": "gentle",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 40.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "下蹲蓄力"
+        },
+        {
+          "duration_s": 0.55,
+          "yaw_deg": 6.0,
+          "pitch_deg": 24.0,
+          "roll_deg": 9.0,
+          "ear_l_deg": 44.0,
+          "ear_r_deg": 40.0,
+          "ease": "bouncy",
+          "anticipation_ms": 110.0,
+          "ear_lag_ms": 75.0,
+          "ear_flutter_hz": 2.2,
+          "ear_flutter_amp_deg": 11.0,
+          "note": "昂头扑耳飞起"
+        },
+        {
+          "duration_s": 0.85,
+          "yaw_deg": -7.0,
+          "pitch_deg": 21.0,
+          "roll_deg": -10.0,
+          "ear_l_deg": 38.0,
+          "ear_r_deg": 44.0,
+          "ease": "gentle",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 85.0,
+          "ear_flutter_hz": 2.1,
+          "ear_flutter_amp_deg": 13.0,
+          "note": "空中轻摆左右扑耳"
+        },
+        {
+          "duration_s": 0.75,
+          "yaw_deg": 0.0,
+          "pitch_deg": 8.0,
+          "roll_deg": 3.0,
+          "ear_l_deg": 14.0,
+          "ear_r_deg": 12.0,
+          "ease": "quintic",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 110.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "轻柔落地收尾"
+        }
+      ]
+    },
+    {
+      "id": "shy_peek",
+      "label_zh": "🫣 害羞躲闪偷瞄",
+      "emotion": "shy",
+      "source": "2D_anime_curated_mirumi_shy",
+      "description": "融合 Mirumi 害羞回避与大耳狗微表情：先害羞侧偏藏耳停顿，再悄悄抬头单耳试探偷看一眼。",
+      "beats": [
+        {
+          "duration_s": 0.45,
+          "yaw_deg": -22.0,
+          "pitch_deg": -10.0,
+          "roll_deg": -12.0,
+          "ear_l_deg": -14.0,
+          "ear_r_deg": 6.0,
+          "ease": "snappy",
+          "anticipation_ms": 90.0,
+          "ear_lag_ms": 90.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "害羞低头闪避"
+        },
+        {
+          "duration_s": 0.55,
+          "yaw_deg": -23.0,
+          "pitch_deg": -11.0,
+          "roll_deg": -12.0,
+          "ear_l_deg": -15.0,
+          "ear_r_deg": 4.0,
+          "ease": "gentle",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 50.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "静态停顿观察"
+        },
+        {
+          "duration_s": 0.65,
+          "yaw_deg": -6.0,
+          "pitch_deg": 12.0,
+          "roll_deg": 11.0,
+          "ear_l_deg": 30.0,
+          "ear_r_deg": 6.0,
+          "ease": "gentle",
+          "anticipation_ms": 80.0,
+          "ear_lag_ms": 110.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "悄悄回眸+单耳试探抬起"
+        },
+        {
+          "duration_s": 0.55,
+          "yaw_deg": -14.0,
+          "pitch_deg": -4.0,
+          "roll_deg": -6.0,
+          "ear_l_deg": 4.0,
+          "ear_r_deg": -6.0,
+          "ease": "quintic",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 95.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "害羞微缩收尾"
+        }
+      ]
+    },
+    {
+      "id": "curious_double_tilt",
+      "label_zh": "❓ 好奇二连歪头",
+      "emotion": "curious",
+      "source": "2D_anime_curated_head_tilt",
+      "description": "经典小狗听声辨位：右耳先警觉竖起，头向左歪 13.5° 凝视，停顿半拍后再换边歪头确认。",
+      "beats": [
+        {
+          "duration_s": 0.28,
+          "yaw_deg": 4.0,
+          "pitch_deg": 10.0,
+          "roll_deg": 0.0,
+          "ear_l_deg": 10.0,
+          "ear_r_deg": 38.0,
+          "ease": "snappy",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 30.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "单耳先行警觉"
+        },
+        {
+          "duration_s": 0.55,
+          "yaw_deg": 14.0,
+          "pitch_deg": 14.0,
+          "roll_deg": 13.5,
+          "ear_l_deg": 36.0,
+          "ear_r_deg": 16.0,
+          "ease": "bouncy",
+          "anticipation_ms": 100.0,
+          "ear_lag_ms": 85.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "第一次好奇左歪头"
+        },
+        {
+          "duration_s": 0.48,
+          "yaw_deg": 14.0,
+          "pitch_deg": 15.0,
+          "roll_deg": 13.5,
+          "ear_l_deg": 34.0,
+          "ear_r_deg": 18.0,
+          "ease": "gentle",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 60.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "定格思考半拍"
+        },
+        {
+          "duration_s": 0.62,
+          "yaw_deg": -12.0,
+          "pitch_deg": 11.0,
+          "roll_deg": -13.0,
+          "ear_l_deg": 14.0,
+          "ear_r_deg": 40.0,
+          "ease": "bouncy",
+          "anticipation_ms": 120.0,
+          "ear_lag_ms": 95.0,
+          "ear_flutter_hz": 1.4,
+          "ear_flutter_amp_deg": 6.0,
+          "note": "换边二次歪头确认"
+        },
+        {
+          "duration_s": 0.55,
+          "yaw_deg": 0.0,
+          "pitch_deg": 6.0,
+          "roll_deg": 0.0,
+          "ear_l_deg": 10.0,
+          "ear_r_deg": 10.0,
+          "ease": "quintic",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 100.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "回中"
+        }
+      ]
+    },
+    {
+      "id": "pouty_droop",
+      "label_zh": "🥺 委屈耷拉耳朵",
+      "emotion": "pouty",
+      "source": "2D_anime_curated_droop",
+      "description": "慢速沉重曲线（droopy ease）：缓缓低头、双耳沉沉垂下，轻轻左右委屈晃头后偷看一眼主人。",
+      "beats": [
+        {
+          "duration_s": 0.85,
+          "yaw_deg": -6.0,
+          "pitch_deg": -13.0,
+          "roll_deg": -9.0,
+          "ear_l_deg": -18.0,
+          "ear_r_deg": -18.0,
+          "ease": "droopy",
+          "anticipation_ms": 70.0,
+          "ear_lag_ms": 150.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "慢慢垂耳低头"
+        },
+        {
+          "duration_s": 0.75,
+          "yaw_deg": 8.0,
+          "pitch_deg": -12.0,
+          "roll_deg": 8.0,
+          "ear_l_deg": -17.0,
+          "ear_r_deg": -19.0,
+          "ease": "gentle",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 130.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "委屈轻轻摇晃"
+        },
+        {
+          "duration_s": 0.65,
+          "yaw_deg": -3.0,
+          "pitch_deg": -13.0,
+          "roll_deg": -6.0,
+          "ear_l_deg": -18.0,
+          "ear_r_deg": -17.0,
+          "ease": "droopy",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 120.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "低头叹气"
+        },
+        {
+          "duration_s": 0.7,
+          "yaw_deg": 0.0,
+          "pitch_deg": 8.0,
+          "roll_deg": 6.0,
+          "ear_l_deg": 6.0,
+          "ear_r_deg": -4.0,
+          "ease": "gentle",
+          "anticipation_ms": 100.0,
+          "ear_lag_ms": 110.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "委屈抬眼偷看"
+        }
+      ]
+    },
+    {
+      "id": "excited_greet",
+      "label_zh": "🎉 主人回家欢迎",
+      "emotion": "excited",
+      "source": "2D_anime_curated_welcome_home",
+      "description": "识别到主人进门时的标志性欢迎：迅速抬头双耳张开，在 ±22° 内欢快左右摇摆并交替挥舞云朵耳。",
+      "beats": [
+        {
+          "duration_s": 0.3,
+          "yaw_deg": 0.0,
+          "pitch_deg": 20.0,
+          "roll_deg": 0.0,
+          "ear_l_deg": 42.0,
+          "ear_r_deg": 42.0,
+          "ease": "snappy",
+          "anticipation_ms": 60.0,
+          "ear_lag_ms": 40.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "瞬间抬头展耳"
+        },
+        {
+          "duration_s": 0.55,
+          "yaw_deg": 21.0,
+          "pitch_deg": 22.0,
+          "roll_deg": 12.0,
+          "ear_l_deg": 46.0,
+          "ear_r_deg": 20.0,
+          "ease": "bouncy",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 65.0,
+          "ear_flutter_hz": 2.5,
+          "ear_flutter_amp_deg": 10.0,
+          "note": "左侧欢呼摇摆"
+        },
+        {
+          "duration_s": 0.55,
+          "yaw_deg": -21.0,
+          "pitch_deg": 22.0,
+          "roll_deg": -12.0,
+          "ear_l_deg": 20.0,
+          "ear_r_deg": 46.0,
+          "ease": "bouncy",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 65.0,
+          "ear_flutter_hz": 2.5,
+          "ear_flutter_amp_deg": 10.0,
+          "note": "右侧欢呼摇摆"
+        },
+        {
+          "duration_s": 0.55,
+          "yaw_deg": 12.0,
+          "pitch_deg": 18.0,
+          "roll_deg": 9.0,
+          "ear_l_deg": 42.0,
+          "ear_r_deg": 34.0,
+          "ease": "bouncy",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 70.0,
+          "ear_flutter_hz": 2.0,
+          "ear_flutter_amp_deg": 9.0,
+          "note": "余韵扑耳"
+        },
+        {
+          "duration_s": 0.6,
+          "yaw_deg": 0.0,
+          "pitch_deg": 9.0,
+          "roll_deg": 4.0,
+          "ear_l_deg": 18.0,
+          "ear_r_deg": 16.0,
+          "ease": "quintic",
+          "anticipation_ms": 0.0,
+          "ear_lag_ms": 95.0,
+          "ear_flutter_hz": 0.0,
+          "ear_flutter_amp_deg": 0.0,
+          "note": "开心定格注视"
+        }
+      ]
+    }
+  ]
+}

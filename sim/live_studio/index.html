@@ -110,22 +110,29 @@
     <div class="metric"><span>颈部双杆峰值力矩</span><span id="m-tau">0.0 mN·m</span></div>
     <div class="metric"><span>耳轴峰值力矩</span><span id="m-etau">0.0 mN·m</span></div>
     <div class="metric"><span>耳尖离桌高度</span><span id="m-earz">0.0 mm</span></div>
-    <div class="metric"><span>估算电机壳温 (包绒)</span><span id="m-temp">26.5 °C</span></div>
+    <div class="metric"><span>5轴跟踪误差 (毛绒阻力)</span><span id="m-err" class="ok">0.00°</span></div>
+    <div class="metric"><span>残差 RL 补偿状态</span><span id="m-rl">待命</span></div>
   </div>
 
-  <div id="hint">💡 移动鼠标吸引它注视 · 点击玉桂狗头顶模拟摸头 · 按快捷键或下方按钮触发刺激</div>
+  <div id="hint">💡 移动鼠标注视 · 点击头顶摸头 · 下方体验「2D动画节拍(Track A)」与「毛绒阻力 + 残差RL补偿(Track B)」</div>
 
   <div id="controls" class="panel">
-    <button onclick="sendEv('clap_left')">👏 左侧敲桌/拍手</button>
-    <button onclick="sendEv('clap_right')">👏 右侧敲桌/拍手</button>
-    <button class="pink" onclick="sendEv('pat_head')">🖐️ 摸头（打断追踪）</button>
-    <button onclick="sendEv('sleepy')">😴 困倦打盹</button>
-    <button onclick="sendEv('wake')">✨ 自由待机</button>
+    <button class="pink" onclick="sendEv('play_primitive',{id:'happy_cloud_hop'})">☁️ 开心扑耳</button>
+    <button class="pink" onclick="sendEv('play_primitive',{id:'shy_peek'})">🫣 害羞偷瞄</button>
+    <button class="pink" onclick="sendEv('play_primitive',{id:'curious_double_tilt'})">❓ 好奇歪头</button>
+    <button class="pink" onclick="sendEv('play_primitive',{id:'pouty_droop'})">🥺 委屈垂耳</button>
+    <button class="pink" onclick="sendEv('play_primitive',{id:'excited_greet'})">🎉 主人回家</button>
+    <button onclick="sendEv('clap_left')">👏 左拍手</button>
+    <button onclick="sendEv('pat_head')">🖐️ 摸头</button>
+    <button onclick="sendEv('sleepy')">😴 打盹</button>
+    <button onclick="sendEv('wake')">✨ 待机</button>
+    <button id="btn-plush" onclick="togglePlushDrag()">🧶 毛绒阻力：关</button>
+    <button id="btn-rl" class="active" onclick="toggleRLComp()">🤖 残差RL补偿：开</button>
     <button id="btn-track" class="active" onclick="toggleMouseTrack()">👀 鼠标注视：开</button>
     <button id="btn-skin" class="active" onclick="toggleRealSkin()">🧸 真模外壳：开</button>
-    <button id="btn-xray" onclick="toggleXray()">🔍 X-Ray 透视双推杆</button>
-    <button id="btn-ab" onclick="toggleAB()">🧪 模式 A：真实闭环</button>
-    <button id="btn-clean" onclick="toggleClean()">🎬 录屏纯净模式</button>
+    <button id="btn-xray" onclick="toggleXray()">🔍 X-Ray</button>
+    <button id="btn-ab" onclick="toggleAB()">🧪 A/B盲测</button>
+    <button id="btn-clean" onclick="toggleClean()">🎬 纯净录屏</button>
   </div>
 
   <script type="importmap">
@@ -691,7 +698,33 @@
       document.getElementById('m-tau').textContent = `${tm.peak_torque_mNm.toFixed(1)} mN·m`;
       document.getElementById('m-etau').textContent = `${tm.ear_tau_mNm.toFixed(1)} mN·m`;
       document.getElementById('m-earz').textContent = `${Math.min(tm.ear_l_tip_z_mm, tm.ear_r_tip_z_mm).toFixed(1)} mm`;
-      document.getElementById('m-temp').textContent = `${tm.servo_temp_c.toFixed(1)} °C`;
+      const errEl = document.getElementById('m-err');
+      if (errEl && tm.track_err_deg !== undefined) {
+        errEl.textContent = `${tm.track_err_deg.toFixed(2)}°`;
+        errEl.className = tm.track_err_deg > 3.0 ? 'warn' : 'ok';
+      }
+      const rlEl = document.getElementById('m-rl');
+      if (rlEl) {
+        rlEl.textContent = !tm.plush_drag_on ? '无阻力' : (tm.rl_comp_on && tm.rl_loaded ? 'RL 补偿中 ✓' : '无RL (毛绒拖滞)');
+        rlEl.className = (!tm.plush_drag_on || (tm.rl_comp_on && tm.rl_loaded)) ? 'ok' : 'warn';
+      }
+    };
+
+    let plushDragOn = false;
+    let rlCompOn = true;
+    window.togglePlushDrag = () => {
+      plushDragOn = !plushDragOn;
+      sendEv('set_plush_drag', { enabled: plushDragOn });
+      const b = document.getElementById('btn-plush');
+      b.classList.toggle('active', plushDragOn);
+      b.textContent = plushDragOn ? '🧶 毛绒阻力：开' : '🧶 毛绒阻力：关';
+    };
+    window.toggleRLComp = () => {
+      rlCompOn = !rlCompOn;
+      sendEv('set_rl_comp', { enabled: rlCompOn });
+      const b = document.getElementById('btn-rl');
+      b.classList.toggle('active', rlCompOn);
+      b.textContent = rlCompOn ? '🤖 残差RL补偿：开' : '🤖 残差RL补偿：关';
     };
 
     window.sendEv = (type, extra = {}) => {

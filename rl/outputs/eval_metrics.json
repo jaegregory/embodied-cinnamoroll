@@ -1,0 +1,24 @@
+{
+  "train_seconds": 73.9,
+  "generations": 75,
+  "rollouts_total": 7200,
+  "heldout_seeds": 10,
+  "baseline": {
+    "mean_rmse_deg": 5.065,
+    "mean_peak_err_deg": 19.984,
+    "mean_reward": -133.01,
+    "max_closed_loop_residual_mm": 0.1175,
+    "max_actuator_torque_nm": 0.44
+  },
+  "residual_rl": {
+    "mean_rmse_deg": 2.39,
+    "mean_peak_err_deg": 14.875,
+    "mean_reward": -29.6,
+    "max_closed_loop_residual_mm": 0.1999,
+    "max_actuator_torque_nm": 0.44
+  },
+  "improvement": {
+    "rmse_reduction_pct": 52.8,
+    "peak_err_reduction_pct": 25.6
+  }
+}
