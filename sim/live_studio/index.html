@@ -659,6 +659,8 @@
       // Ears: MJ ear_left (+q lifts left ear outward/upward around +x) -> Three +z
       earLeftPivot.rotation.z = q.ear_l;
       earRightPivot.rotation.z = -q.ear_r;
+      if (skinEarLeftBone) skinEarLeftBone.rotation.z = q.ear_l;
+      if (skinEarRightBone) skinEarRightBone.rotation.z = -q.ear_r;
 
       if (xrayOn && latest.linkage) {
         const L = latest.linkage;
@@ -762,34 +764,95 @@
       }
     }
 
-    // Mount real 4-part MakerWorld GLB meshes directly onto exact MuJoCo joint pivots
-    // Note: GLB vertices are pre-shifted to each exact pivot in Three.js Y-up meters!
-    const partSpecs = [
-      { url: '/assets/cinnamoroll_parts/body.glb', parent: robotRoot, pos: [0, 0, 0], isHead: false },
-      { url: '/assets/cinnamoroll_parts/head.glb', parent: rollGroup, pos: [0, 0, 0], isHead: true },
-      { url: '/assets/cinnamoroll_parts/ear_left.glb', parent: earLeftPivot, pos: [0.056 - earLeftPivot.position.x, 0.036 - earLeftPivot.position.y, -earLeftPivot.position.z], isHead: false },
-      { url: '/assets/cinnamoroll_parts/ear_right.glb', parent: earRightPivot, pos: [-0.056 - earRightPivot.position.x, 0.036 - earRightPivot.position.y, -earRightPivot.position.z], isHead: false },
-    ];
-    for (const spec of partSpecs) {
-      gltfLoader.load(spec.url, (gltf) => {
-        const root = gltf.scene;
-        root.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
-        root.traverse((n) => {
-          if (n.isMesh) {
-            if (!n.geometry.attributes.normal) {
-              n.geometry.computeVertexNormals();
-            }
-            n.material = realSkinMat;
-            n.castShadow = true;
-            n.receiveShadow = true;
-            if (spec.isHead) realHeadMeshes.push(n);
+    // Mount seamless 2-part MakerWorld GLB:
+    //  1) body.glb + hidden white plush neck collar sphere (prevents chin gap on pitch-up)
+    //  2) head_ears.glb as GPU SkinnedMesh with 3 bones (head + smooth-blended L/R cloud ears -> ZERO crack!)
+    let skinEarLeftBone = null;
+    let skinEarRightBone = null;
+
+    function smoothstep(e0, e1, x) {
+      const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    // Soft white plush neck collar cap hiding the neck joint gap during pitch/roll
+    const neckCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.036, 24, 18),
+      new THREE.MeshPhysicalMaterial({ color: 0xfcfcff, roughness: 0.88, sheen: 0.65, sheenColor: 0xffffff })
+    );
+    neckCap.position.set(0, 0.106, 0.002);
+    neckCap.scale.set(1.05, 0.72, 0.92);
+    robotRoot.add(neckCap);
+    realParts.push(neckCap);
+
+    gltfLoader.load('/assets/cinnamoroll_parts/body.glb', (gltf) => {
+      const root = gltf.scene;
+      root.traverse((n) => {
+        if (n.isMesh) {
+          if (!n.geometry.attributes.normal) n.geometry.computeVertexNormals();
+          n.material = realSkinMat;
+          n.castShadow = true;
+          n.receiveShadow = true;
+        }
+      });
+      robotRoot.add(root);
+      realParts.push(root);
+      applySkinVisibility();
+    });
+
+    gltfLoader.load('/assets/cinnamoroll_parts/head_ears.glb', (gltf) => {
+      gltf.scene.traverse((n) => {
+        if (!n.isMesh) return;
+        const geo = n.geometry;
+        if (!geo.attributes.normal) geo.computeVertexNormals();
+        const pos = geo.attributes.position;
+        const count = pos.count;
+        const skinIdx = new Uint16Array(count * 4);
+        const skinWgt = new Float32Array(count * 4);
+
+        for (let i = 0; i < count; i++) {
+          const vx = pos.getX(i); // Three.x = MJ.y (+left, -right)
+          const vy = pos.getY(i); // Three.y = MJ.z - 0.118
+          const thresh = 0.056 + Math.max(0, Math.min(0.070, 0.060 - vy)) * 0.25;
+          let wL = 0, wR = 0;
+          if (vy > -0.028) {
+            if (vx > 0) wL = smoothstep(thresh - 0.008, thresh + 0.014, vx);
+            else wR = smoothstep(thresh - 0.008, thresh + 0.014, -vx);
           }
-        });
-        spec.parent.add(root);
-        realParts.push(root);
+          const wH = Math.max(0, 1.0 - wL - wR);
+          skinIdx[i * 4 + 0] = 0;
+          skinIdx[i * 4 + 1] = 1;
+          skinIdx[i * 4 + 2] = 2;
+          skinIdx[i * 4 + 3] = 0;
+          skinWgt[i * 4 + 0] = wH;
+          skinWgt[i * 4 + 1] = wL;
+          skinWgt[i * 4 + 2] = wR;
+          skinWgt[i * 4 + 3] = 0;
+        }
+        geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIdx, 4));
+        geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWgt, 4));
+
+        const headBone = new THREE.Bone();
+        const earLBone = new THREE.Bone();
+        earLBone.position.set(0.060, 0.044, 0.0);
+        const earRBone = new THREE.Bone();
+        earRBone.position.set(-0.060, 0.044, 0.0);
+        headBone.add(earLBone, earRBone);
+
+        const skinned = new THREE.SkinnedMesh(geo, realSkinMat);
+        skinned.add(headBone);
+        skinned.bind(new THREE.Skeleton([headBone, earLBone, earRBone]));
+        skinned.castShadow = true;
+        skinned.receiveShadow = true;
+        rollGroup.add(skinned);
+
+        skinEarLeftBone = earLBone;
+        skinEarRightBone = earRBone;
+        realParts.push(skinned);
+        realHeadMeshes.push(skinned);
         applySkinVisibility();
       });
-    }
+    });
     window.toggleAB = () => {
       abMode = abMode === 'true' ? 'shifted' : 'true';
       sendEv('set_ab_mode', { mode: abMode });

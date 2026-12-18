@@ -147,35 +147,35 @@ def paint_vertex_colors(verts_mm: np.ndarray, part: str) -> np.ndarray:
     cols = np.tile(np.array([252, 252, 255, 255], dtype=np.float32), (n, 1))
     x, y, z = verts_mm[:, 0], verts_mm[:, 1], verts_mm[:, 2]
 
-    if part == "head":
-        # Sky-blue oval eyes aligned to the exact sculpted bumps (|y|≈39.5, z≈143.5, front x>42)
+    if part in ("head", "head_ears"):
+        # Razor-clean sky-blue oval eyes tightly fitted inside the sculpted bumps (|y|≈39.5, z≈141.5)
         for sy in (-1.0, 1.0):
-            de = ((y - sy * 39.5) / 8.2) ** 2 + ((z - 143.5) / 11.2) ** 2
-            eye_mask = (x > 40.0) & (de < 1.0)
+            de = ((y - sy * 39.5) / 6.2) ** 2 + ((z - 141.2) / 8.8) ** 2
+            eye_mask = (x > 46.0) & (de < 1.0)
             cols[eye_mask] = [56, 162, 240, 255]
             # Crisp white highlight glint at upper-inner eye
-            dg = ((y - (sy * 39.5 - sy * 2.2)) / 2.6) ** 2 + ((z - 148.0) / 2.9) ** 2
-            glint_mask = (x > 40.0) & (dg < 1.0)
+            dg = ((y - (sy * 39.5 - sy * 1.8)) / 2.1) ** 2 + ((z - 145.2) / 2.3) ** 2
+            glint_mask = (x > 46.0) & (dg < 1.0)
             cols[glint_mask] = [255, 255, 255, 255]
 
-            # Soft feathered pink oval blush right under outer cheeks (|y|≈52, z≈125)
-            db = ((y - sy * 52.0) / 14.5) ** 2 + ((z - 125.0) / 7.8) ** 2
-            blush_w = np.clip(1.0 - db, 0.0, 1.0) ** 1.5
-            blush_mask = (x > 26.0) & (blush_w > 0.01)
+            # Soft feathered pink oval blush right under outer cheeks (|y|≈52, z≈124)
+            db = ((y - sy * 51.5) / 13.5) ** 2 + ((z - 124.5) / 7.2) ** 2
+            blush_w = np.clip(1.0 - db, 0.0, 1.0) ** 1.7
+            blush_mask = (x > 28.0) & (blush_w > 0.01)
             pink = np.array([255, 174, 198, 255], dtype=np.float32)
-            cols[blush_mask] = cols[blush_mask] * (1.0 - 0.78 * blush_w[blush_mask, None]) + pink * (0.78 * blush_w[blush_mask, None])
+            cols[blush_mask] = cols[blush_mask] * (1.0 - 0.72 * blush_w[blush_mask, None]) + pink * (0.72 * blush_w[blush_mask, None])
 
-        # Cute "w" blue mouth centered at y=0, z≈133
+        # Clean "w" blue mouth centered at y=0, z≈131.5 (tight to sculpted lip ridge)
         for sy in (-1.0, 1.0):
-            dm = np.sqrt((y - sy * 5.8) ** 2 + (z - 134.0) ** 2)
-            mouth_mask = (x > 48.0) & (np.abs(dm - 5.8) < 1.7) & (z <= 134.8)
+            dm = np.sqrt((y - sy * 5.6) ** 2 + (z - 132.4) ** 2)
+            mouth_mask = (x > 52.0) & (np.abs(dm - 5.6) < 1.35) & (z <= 132.8)
             cols[mouth_mask] = [68, 164, 236, 255]
 
     elif part == "body":
-        # Pink heart held on front chest (protruding front region x>32, |y|<24, z in [67, 102])
-        # Exclude cute white stubby arms wrapping slightly from |y|>18, z in [74, 92]
-        dh = (y / 21.5) ** 2 + ((z - 84.0) / 18.0) ** 2
-        heart_mask = (x > 33.0) & (dh < 1.0) & ~((np.abs(y) < 5.5) & (z > 95.0)) & ~((np.abs(y) > 16.5) & (z > 76.0) & (z < 91.0) & (x < 46.0))
+        # Pink heart strictly between the two white paws (|y| < 16.5 or upper/lower center tips)
+        dh = (y / 17.5) ** 2 + ((z - 84.0) / 16.5) ** 2
+        in_paws = (np.abs(y) > 13.5) & (z > 71.0) & (z < 92.0)
+        heart_mask = (x > 35.0) & (dh < 1.0) & (~in_paws) & ~((np.abs(y) < 5.0) & (z > 94.0))
         cols[heart_mask] = [255, 152, 184, 255]
         # Round base disc (z < 15.5 mm) clean soft ceramic white-gray
         base_mask = z < 15.5
@@ -231,25 +231,20 @@ def main() -> None:
     tri_c = simp.triangles_center
     cx, cy, cz = tri_c[:, 0], tri_c[:, 1], tri_c[:, 2]
 
-    # Slanted ear-crease cut following the real sculpted seam (|y|≈58 at z=178, |y|≈72 at z=122)
-    ear_thresh = 58.0 + np.clip(178.0 - cz, 0.0, 70.0) * 0.25
-    is_ear_l = (cy > ear_thresh) & (cz > 92.0)
-    is_ear_r = (cy < -ear_thresh) & (cz > 92.0)
-    is_head = (cz >= args.z_neck) & (~is_ear_l) & (~is_ear_r)
-    is_body = (~is_ear_l) & (~is_ear_r) & (~is_head)
+    # Export TWO seamless parts for zero-crack Three.js SkinnedMesh rendering:
+    # 1) head_ears.glb: continuous head + both big ears (skinned smoothly in Three.js!)
+    # 2) body.glb: seated torso + heart + base
+    is_head_ears = (cz >= args.z_neck) | ((np.abs(cy) > 58.0) & (cz > 92.0))
+    is_body = ~is_head_ears
 
     pivots_mm = {
         "body": np.array([0.0, 0.0, 0.0]),
-        "head": np.array([0.0, 0.0, 118.0]),         # U-joint center
-        "ear_left": np.array([0.0, 56.0, 154.0]),    # Left ear root
-        "ear_right": np.array([0.0, -56.0, 154.0]),  # Right ear root
+        "head_ears": np.array([0.0, 0.0, 118.0]),    # U-joint center
     }
 
-    part_masks = {"body": is_body, "head": is_head, "ear_left": is_ear_l, "ear_right": is_ear_r}
+    part_masks = {"body": is_body, "head_ears": is_head_ears}
     for pname, mask in part_masks.items():
         sub = simp.submesh([np.nonzero(mask)[0]], append=True)
-        # Convert from MuJoCo Z-up mm -> Three.js Y-up meters shifted to local pivot!
-        # Map: Three.x = MJ.y, Three.y = MJ.z, Three.z = MJ.x (exact right-handed!)
         vm = sub.vertices.copy()
         colors = paint_vertex_colors(vm, pname)
         v_rel_m = (vm - pivots_mm[pname]) * 0.001
