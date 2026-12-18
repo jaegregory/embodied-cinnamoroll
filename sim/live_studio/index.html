@@ -659,6 +659,7 @@
       // Ears: MJ ear_left (+q lifts left ear outward/upward around +x) -> Three +z
       earLeftPivot.rotation.z = q.ear_l;
       earRightPivot.rotation.z = -q.ear_r;
+      if (skinHeadBone) skinHeadBone.rotation.set(-q.pitch, q.yaw, q.roll);
       if (skinEarLeftBone) skinEarLeftBone.rotation.z = q.ear_l;
       if (skinEarRightBone) skinEarRightBone.rotation.z = -q.ear_r;
 
@@ -764,9 +765,13 @@
       }
     }
 
-    // Mount seamless 2-part MakerWorld GLB:
-    //  1) body.glb + hidden white plush neck collar sphere (prevents chin gap on pitch-up)
-    //  2) head_ears.glb as GPU SkinnedMesh with 3 bones (head + smooth-blended L/R cloud ears -> ZERO crack!)
+    // Mount ONE completely seamless MakerWorld GLB with 4-bone GPU SkinnedMesh:
+    //   Bone 0: torso (fixed at desk)
+    //   Bone 1: neck/head (at U-joint y=0.118m, receives exact MuJoCo yaw/pitch/roll!)
+    //   Bone 2: ear_left  (child of head at x=+0.060, y=+0.044)
+    //   Bone 3: ear_right (child of head at x=-0.060, y=+0.044)
+    // -> ZERO seam cracks at neck OR ears (stretches smoothly like real soft plush!)
+    let skinHeadBone = null;
     let skinEarLeftBone = null;
     let skinEarRightBone = null;
 
@@ -775,32 +780,7 @@
       return t * t * (3 - 2 * t);
     }
 
-    // Soft white plush neck collar cap hiding the neck joint gap during pitch/roll
-    const neckCap = new THREE.Mesh(
-      new THREE.SphereGeometry(0.036, 24, 18),
-      new THREE.MeshPhysicalMaterial({ color: 0xfcfcff, roughness: 0.88, sheen: 0.65, sheenColor: 0xffffff })
-    );
-    neckCap.position.set(0, 0.106, 0.002);
-    neckCap.scale.set(1.05, 0.72, 0.92);
-    robotRoot.add(neckCap);
-    realParts.push(neckCap);
-
-    gltfLoader.load('/assets/cinnamoroll_parts/body.glb', (gltf) => {
-      const root = gltf.scene;
-      root.traverse((n) => {
-        if (n.isMesh) {
-          if (!n.geometry.attributes.normal) n.geometry.computeVertexNormals();
-          n.material = realSkinMat;
-          n.castShadow = true;
-          n.receiveShadow = true;
-        }
-      });
-      robotRoot.add(root);
-      realParts.push(root);
-      applySkinVisibility();
-    });
-
-    gltfLoader.load('/assets/cinnamoroll_parts/head_ears.glb', (gltf) => {
+    gltfLoader.load('/assets/cinnamoroll_parts/full_cinnamoroll.glb', (gltf) => {
       gltf.scene.traverse((n) => {
         if (!n.isMesh) return;
         const geo = n.geometry;
@@ -812,40 +792,53 @@
 
         for (let i = 0; i < count; i++) {
           const vx = pos.getX(i); // Three.x = MJ.y (+left, -right)
-          const vy = pos.getY(i); // Three.y = MJ.z - 0.118
-          const thresh = 0.056 + Math.max(0, Math.min(0.070, 0.060 - vy)) * 0.25;
+          const vy = pos.getY(i); // Three.y = MJ.z (0..0.200m)
+
+          // Ear mask (ears hang down to y~0.095m beyond |x|>0.058m)
+          const earThresh = 0.056 + Math.max(0, Math.min(0.070, 0.178 - vy)) * 0.25;
           let wL = 0, wR = 0;
-          if (vy > -0.028) {
-            if (vx > 0) wL = smoothstep(thresh - 0.008, thresh + 0.014, vx);
-            else wR = smoothstep(thresh - 0.008, thresh + 0.014, -vx);
+          if (vy > 0.090) {
+            if (vx > 0) wL = smoothstep(earThresh - 0.008, earThresh + 0.014, vx);
+            else wR = smoothstep(earThresh - 0.008, earThresh + 0.014, -vx);
           }
-          const wH = Math.max(0, 1.0 - wL - wR);
+          // Smooth neck blend zone y in [0.098, 0.116] (keeps heart & torso fixed, stretches plush neck!)
+          const wUpper = smoothstep(0.098, 0.116, vy);
+          const wEarSum = wL + wR;
+          const wHead = Math.max(0, wUpper - wEarSum);
+          const wTorso = Math.max(0, 1.0 - wHead - wL - wR);
+          const norm = wTorso + wHead + wL + wR || 1.0;
+
           skinIdx[i * 4 + 0] = 0;
           skinIdx[i * 4 + 1] = 1;
           skinIdx[i * 4 + 2] = 2;
-          skinIdx[i * 4 + 3] = 0;
-          skinWgt[i * 4 + 0] = wH;
-          skinWgt[i * 4 + 1] = wL;
-          skinWgt[i * 4 + 2] = wR;
-          skinWgt[i * 4 + 3] = 0;
+          skinIdx[i * 4 + 3] = 3;
+          skinWgt[i * 4 + 0] = wTorso / norm;
+          skinWgt[i * 4 + 1] = wHead / norm;
+          skinWgt[i * 4 + 2] = wL / norm;
+          skinWgt[i * 4 + 3] = wR / norm;
         }
         geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIdx, 4));
         geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWgt, 4));
 
+        const torsoBone = new THREE.Bone();
         const headBone = new THREE.Bone();
+        headBone.position.set(0, 0.118, 0);
+        headBone.rotation.order = 'YXZ'; // exact MuJoCo Yaw(+Y) -> Pitch(-X) -> Roll(+Z)
         const earLBone = new THREE.Bone();
-        earLBone.position.set(0.060, 0.044, 0.0);
+        earLBone.position.set(0.060, 0.044, 0);
         const earRBone = new THREE.Bone();
-        earRBone.position.set(-0.060, 0.044, 0.0);
+        earRBone.position.set(-0.060, 0.044, 0);
         headBone.add(earLBone, earRBone);
+        torsoBone.add(headBone);
 
         const skinned = new THREE.SkinnedMesh(geo, realSkinMat);
-        skinned.add(headBone);
-        skinned.bind(new THREE.Skeleton([headBone, earLBone, earRBone]));
+        skinned.add(torsoBone);
+        skinned.bind(new THREE.Skeleton([torsoBone, headBone, earLBone, earRBone]));
         skinned.castShadow = true;
         skinned.receiveShadow = true;
-        rollGroup.add(skinned);
+        robotRoot.add(skinned);
 
+        skinHeadBone = headBone;
         skinEarLeftBone = earLBone;
         skinEarRightBone = earRBone;
         realParts.push(skinned);

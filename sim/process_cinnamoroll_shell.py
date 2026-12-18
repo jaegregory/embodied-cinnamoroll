@@ -147,7 +147,7 @@ def paint_vertex_colors(verts_mm: np.ndarray, part: str) -> np.ndarray:
     cols = np.tile(np.array([252, 252, 255, 255], dtype=np.float32), (n, 1))
     x, y, z = verts_mm[:, 0], verts_mm[:, 1], verts_mm[:, 2]
 
-    if part in ("head", "head_ears"):
+    if part in ("head", "head_ears", "full"):
         # Razor-clean sky-blue oval eyes tightly fitted inside the sculpted bumps (|y|≈39.5, z≈141.5)
         for sy in (-1.0, 1.0):
             de = ((y - sy * 39.5) / 6.2) ** 2 + ((z - 141.2) / 8.8) ** 2
@@ -171,7 +171,7 @@ def paint_vertex_colors(verts_mm: np.ndarray, part: str) -> np.ndarray:
             mouth_mask = (x > 52.0) & (np.abs(dm - 5.6) < 1.35) & (z <= 132.8)
             cols[mouth_mask] = [68, 164, 236, 255]
 
-    elif part == "body":
+    if part in ("body", "full"):
         # Pink heart strictly between the two white paws (|y| < 16.5 or upper/lower center tips)
         dh = (y / 17.5) ** 2 + ((z - 84.0) / 16.5) ** 2
         in_paws = (np.abs(y) > 13.5) & (z > 71.0) & (z < 92.0)
@@ -231,28 +231,16 @@ def main() -> None:
     tri_c = simp.triangles_center
     cx, cy, cz = tri_c[:, 0], tri_c[:, 1], tri_c[:, 2]
 
-    # Export TWO seamless parts for zero-crack Three.js SkinnedMesh rendering:
-    # 1) head_ears.glb: continuous head + both big ears (skinned smoothly in Three.js!)
-    # 2) body.glb: seated torso + heart + base
-    is_head_ears = (cz >= args.z_neck) | ((np.abs(cy) > 58.0) & (cz > 92.0))
-    is_body = ~is_head_ears
-
-    pivots_mm = {
-        "body": np.array([0.0, 0.0, 0.0]),
-        "head_ears": np.array([0.0, 0.0, 118.0]),    # U-joint center
-    }
-
-    part_masks = {"body": is_body, "head_ears": is_head_ears}
-    for pname, mask in part_masks.items():
-        sub = simp.submesh([np.nonzero(mask)[0]], append=True)
-        vm = sub.vertices.copy()
-        colors = paint_vertex_colors(vm, pname)
-        v_rel_m = (vm - pivots_mm[pname]) * 0.001
-        v_three = np.column_stack([v_rel_m[:, 1], v_rel_m[:, 2], v_rel_m[:, 0]])
-        out_m = trimesh.Trimesh(vertices=v_three, faces=sub.faces.copy(), vertex_colors=colors, process=False)
-        glb_p = OUT_PARTS / f"{pname}.glb"
-        out_m.export(str(glb_p))
-        print(f"EXPORTED {pname}.glb: V={len(out_m.vertices)} F={len(out_m.faces)} ({glb_p.stat().st_size//1024} KB)")
+    # Export ONE completely seamless full-body GLB (zero cut seams at neck OR ears!)
+    # Three.js binds a 4-bone GPU SkinnedMesh (torso -> head -> ear_L / ear_R) directly to it.
+    vm = simp.vertices.copy()
+    colors = paint_vertex_colors(vm, "full")
+    v_m = vm * 0.001
+    v_three = np.column_stack([v_m[:, 1], v_m[:, 2], v_m[:, 0]])
+    full_m = trimesh.Trimesh(vertices=v_three, faces=simp.faces.copy(), vertex_colors=colors, process=False)
+    glb_p = OUT_PARTS / "full_cinnamoroll.glb"
+    full_m.export(str(glb_p))
+    print(f"EXPORTED full_cinnamoroll.glb: V={len(full_m.vertices)} F={len(full_m.faces)} ({glb_p.stat().st_size//1024} KB)")
 
     print("ALL_PARTS_EXPORTED_OK:", OUT_PARTS)
 
