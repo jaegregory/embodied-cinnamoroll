@@ -20,6 +20,7 @@ import mujoco
 import numpy as np
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 SIM_DIR = Path(__file__).resolve().parents[1]
 if str(SIM_DIR) not in sys.path:
@@ -33,6 +34,9 @@ app = FastAPI(title="Cinnamoroll 5-DoF MuJoCo Live Studio")
 
 UI_HTML = Path(__file__).resolve().parent / "index.html"
 MODEL_XML = SIM_DIR / "models" / "cinnamoroll_5dof.xml"
+ASSETS_DIR = SIM_DIR.parent / "assets"
+ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
 
 
 class ProceduralLifelikenessEngine:

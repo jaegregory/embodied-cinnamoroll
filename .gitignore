@@ -10,6 +10,10 @@ cad/workspace/gate02_core/GATE02_R1.zip
 cad/workspace/gate02_r2/history/
 firmware/benchtop_logs/
 *.rrd
+# Keep third-party MakerWorld raw/derived meshes local (avoid publishing third-party IP meshes to public repo)
+assets/*.3mf
+assets/*.zip
+assets/cinnamoroll_parts/
 
 # Python / build / OS caches
 __pycache__/

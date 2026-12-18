@@ -5,7 +5,11 @@
 ---
 
 ## 1. 当前阶段
-- **阶段**：**R2 完整 44 件全身内骨架（878 g，单耳 TPU 4.95 g，946 对中位 0 干涉）已全部落地，并已直连 SOLIDWORKS 2026（站立 `00_FULL_R2_YUP.step`）与高精 44 网格 MuJoCo 4.2.0 闭链模型（`cinnamoroll_r2_mesh.xml`，残差 `0.0056 mm`）！**
+- **阶段**：**真实 MakerWorld 情人节限定玉桂狗 `.3mf`（49.5 万面）已拉取、缩放到 200 mm、切分 4 块多色 `.glb`（`body/head/ear_left/ear_right`）并挂载进 `http://127.0.0.1:8788/`（500 Hz MuJoCo 真实闭链驱动 + X-Ray 双推杆透视 + 一键切回程序毛绒）！**
+- **最新完成**：
+  - R2 骨架 vs 真实玉桂狗轮廓正交拟合对比图 `sim/outputs/cinnamoroll_shell_vs_r2_fit.png`（抓出躯干 X 深度 `96 vs 78 mm`、大耳云朵外展倾角 `30° vs 55–60°`、真实眼位 `|Y|=39.5, Z=143.5` 3 处 R3 精修项）；
+  - 2025–2026 爆款商业化 AI 陪伴产品调研 `docs/research/03_commercial_ai_companions_2025_2026.md`（芙崽 Fuzozo / Ropet / Mirumi / SwitchBot KATA Friends / Takway Sweekar / NICOBO / BubblePal）；
+  - GPT 下一轮任务单 `handoff/TASK_GPT_R3_SHELL_FIT.md`（R3 外壳贴合精修 + Gate-03 交互审查）。
 - **下一步**：
   1. 线下核实飞特卖家精确后缀/图纸后下 **¥390 单轴先验台架**，实测后跑 `firmware/benchtop_servo_test.py`；
   2. 将实测孔距/花键回灌至 R3 可打印版，发嘉立创 3D 打印；

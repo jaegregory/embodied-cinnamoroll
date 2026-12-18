@@ -122,6 +122,7 @@
     <button onclick="sendEv('sleepy')">😴 困倦打盹</button>
     <button onclick="sendEv('wake')">✨ 自由待机</button>
     <button id="btn-track" class="active" onclick="toggleMouseTrack()">👀 鼠标注视：开</button>
+    <button id="btn-skin" class="active" onclick="toggleRealSkin()">🧸 真模外壳：开</button>
     <button id="btn-xray" onclick="toggleXray()">🔍 X-Ray 透视双推杆</button>
     <button id="btn-ab" onclick="toggleAB()">🧪 模式 A：真实闭环</button>
     <button id="btn-clean" onclick="toggleClean()">🎬 录屏纯净模式</button>
@@ -139,6 +140,7 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     // Coordinate mapping: MuJoCo (+x forward, +y left, +z up) -> Three.js (+z forward, +x right? Wait: right-handed!)
     // Exact right-handed map: Three.x = -MuJoCo.y (right), Three.y = MuJoCo.z (up), Three.z = MuJoCo.x (forward)
@@ -708,9 +710,82 @@
         cloth.opacity = xrayOn ? 0.23 : 1;
         cloth.needsUpdate = true;
       }
-      for (const tuft of fibres) tuft.visible = !xrayOn;
+      if (typeof realSkinMat !== 'undefined') {
+        realSkinMat.transparent = xrayOn;
+        realSkinMat.depthWrite = !xrayOn;
+        realSkinMat.opacity = xrayOn ? 0.26 : 1.0;
+        realSkinMat.needsUpdate = true;
+      }
+      for (const tuft of fibres) tuft.visible = !xrayOn && !realSkinOn;
       document.getElementById('btn-xray').classList.toggle('active', xrayOn);
     };
+
+    // ---- Real MakerWorld 4-Part Sculpted Cinnamoroll GLB Loader ----
+    const realSkinMat = new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.86,
+      metalness: 0.0,
+      sheen: 0.65,
+      sheenRoughness: 0.78,
+      sheenColor: new THREE.Color(0xffffff),
+      side: THREE.DoubleSide,
+    });
+    const realParts = [];
+    const realHeadMeshes = [];
+    let realSkinOn = true;
+    const proceduralHidden = [];
+    const gltfLoader = new GLTFLoader();
+
+    function applySkinVisibility() {
+      const loaded = realParts.length > 0;
+      const showReal = realSkinOn && loaded;
+      for (const obj of proceduralHidden) obj.visible = !showReal;
+      for (const tuft of fibres) tuft.visible = !showReal && !xrayOn;
+      for (const rp of realParts) rp.visible = showReal;
+      const b = document.getElementById('btn-skin');
+      if (b) {
+        b.classList.toggle('active', showReal);
+        b.textContent = showReal ? '🧸 真模外壳：开' : '☁️ 程序毛绒：开';
+      }
+    }
+    window.toggleRealSkin = () => {
+      realSkinOn = !realSkinOn;
+      applySkinVisibility();
+    };
+
+    // Collect existing procedural visual children (never hide joint pivot groups!)
+    const keepGroups = new Set([yawGroup, pitchGroup, rollGroup, earLeftPivot, earRightPivot]);
+    for (const grp of [robotRoot, rollGroup, earLeftPivot, earRightPivot]) {
+      for (const ch of grp.children) {
+        if (!keepGroups.has(ch)) proceduralHidden.push(ch);
+      }
+    }
+
+    // Mount real 4-part MakerWorld GLB meshes directly onto exact MuJoCo joint pivots
+    // Note: GLB vertices are pre-shifted to each exact pivot in Three.js Y-up meters!
+    const partSpecs = [
+      { url: '/assets/cinnamoroll_parts/body.glb', parent: robotRoot, pos: [0, 0, 0], isHead: false },
+      { url: '/assets/cinnamoroll_parts/head.glb', parent: rollGroup, pos: [0, 0, 0], isHead: true },
+      { url: '/assets/cinnamoroll_parts/ear_left.glb', parent: earLeftPivot, pos: [0.056 - earLeftPivot.position.x, 0.036 - earLeftPivot.position.y, -earLeftPivot.position.z], isHead: false },
+      { url: '/assets/cinnamoroll_parts/ear_right.glb', parent: earRightPivot, pos: [-0.056 - earRightPivot.position.x, 0.036 - earRightPivot.position.y, -earRightPivot.position.z], isHead: false },
+    ];
+    for (const spec of partSpecs) {
+      gltfLoader.load(spec.url, (gltf) => {
+        const root = gltf.scene;
+        root.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
+        root.traverse((n) => {
+          if (n.isMesh) {
+            n.material = realSkinMat;
+            n.castShadow = true;
+            n.receiveShadow = true;
+            if (spec.isHead) realHeadMeshes.push(n);
+          }
+        });
+        spec.parent.add(root);
+        realParts.push(root);
+        applySkinVisibility();
+      });
+    }
     window.toggleAB = () => {
       abMode = abMode === 'true' ? 'shifted' : 'true';
       sendEv('set_ab_mode', { mode: abMode });
@@ -746,7 +821,8 @@
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObject(headMesh, false);
+      const targets = (realSkinOn && realHeadMeshes.length > 0) ? realHeadMeshes : [headMesh];
+      const hits = raycaster.intersectObjects(targets, false);
       if (hits.length > 0) sendEv('pat_head');
     });
 
