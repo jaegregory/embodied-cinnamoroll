@@ -780,7 +780,7 @@
       return t * t * (3 - 2 * t);
     }
 
-    gltfLoader.load('/assets/cinnamoroll_parts/full_cinnamoroll.glb?v=noheart', (gltf) => {
+    gltfLoader.load('/assets/cinnamoroll_parts/full_cinnamoroll.glb?v=clean', (gltf) => {
       gltf.scene.traverse((n) => {
         if (!n.isMesh) return;
         const geo = n.geometry;

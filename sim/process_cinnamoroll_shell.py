@@ -172,71 +172,16 @@ def paint_vertex_colors(verts_mm: np.ndarray, part: str) -> np.ndarray:
             cols[mouth_mask] = [68, 164, 236, 255]
 
     if part in ("body", "full"):
+        # Pink heart strictly between the two white paws (|y| < 16.5 or upper/lower center tips)
+        dh = (y / 17.5) ** 2 + ((z - 84.0) / 16.5) ** 2
+        in_paws = (np.abs(y) > 13.5) & (z > 71.0) & (z < 92.0)
+        heart_mask = (x > 35.0) & (dh < 1.0) & (~in_paws) & ~((np.abs(y) < 5.0) & (z > 94.0))
+        cols[heart_mask] = [255, 152, 184, 255]
         # Round base disc (z < 15.5 mm) clean soft ceramic white-gray
         base_mask = z < 15.5
         cols[base_mask] = [238, 242, 248, 255]
 
     return np.clip(cols, 0, 255).astype(np.uint8)
-
-
-def _smoothstep(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
-    t = np.clip((x - edge0) / (edge1 - edge0), 0.0, 1.0)
-    return t * t * (3.0 - 2.0 * t)
-
-
-def remove_heart_bulge(mesh: trimesh.Trimesh) -> trimesh.Trimesh:
-    """Retract the protruding sculpted Valentine heart back onto the smooth white belly,
-    while keeping both white paws and the chin intact, then locally smooth the seam."""
-    v = mesh.vertices.copy()
-    x, y, z = v[:, 0], v[:, 1], v[:, 2]
-    ay = np.abs(y)
-
-    # Smooth elliptical belly front surface fitted to Z in [46, 58] mm
-    x_belly = 39.5 * np.sqrt(np.clip(1.0 - (ay / 50.0) ** 2, 0.0, 1.0)) - np.clip(z - 60.0, 0.0, 50.0) * 0.09
-
-    # Two white paws (|y|≈15..38, z≈70..95) — keep them intact with a soft feather
-    dpaw = np.sqrt(((ay - 28.0) / 14.5) ** 2 + ((z - 83.5) / 12.0) ** 2)
-    w_not_paw = _smoothstep(0.88, 1.15, dpaw)
-
-    # Horizontal envelope of the heart (narrower at bottom tip, wider at upper lobes)
-    y_half = np.where(z < 92.0, 16.0, 29.0)
-    y_half = np.where(z < 70.0, 14.0, y_half)
-    w_y = 1.0 - _smoothstep(y_half - 2.5, y_half + 2.5, ay)
-
-    # Vertical envelope: bottom tip Z≈60 mm, upper lobes tucking under chin at Z≈108 mm
-    w_bot = _smoothstep(58.0, 63.0, z)
-    w_top = 1.0 - _smoothstep(105.5, 110.0, z)
-
-    w = w_bot * w_top * w_y * w_not_paw
-    protrude = np.maximum(0.0, x - x_belly)
-    v[:, 0] = x - w * protrude
-
-    # Also tuck the inner flat edge of the heart slightly inward between paws (z=68..95, |y|<13)
-    # and run local Laplacian smoothing on modified vertices so there is zero sharp ridge.
-    moved = (w > 0.04) & (protrude > 0.5)
-    if moved.any():
-        adj = mesh.vertex_neighbors
-        # Expand 1 ring for silky blend into belly/paws
-        smooth_idx = set(np.nonzero(moved)[0].tolist())
-        ring = set()
-        for idx in smooth_idx:
-            ring.update(adj[idx])
-        smooth_idx.update(ring)
-        # Keep chin and outer paw tips pinned
-        smooth_list = [i for i in smooth_idx if 59.0 < v[i, 2] < 109.5 and v[i, 0] > 28.0 and (abs(v[i, 1]) < 14.5 or v[i, 2] > 94.0 or v[i, 2] < 70.5)]
-        for _ in range(18):
-            v_new = v.copy()
-            for i in smooth_list:
-                nbrs = adj[i]
-                if nbrs:
-                    avg_x = v[nbrs, 0].mean()
-                    # Blend only X so topology stays completely clean
-                    v_new[i, 0] = 0.55 * v[i, 0] + 0.45 * avg_x
-            v = v_new
-
-    out = trimesh.Trimesh(vertices=v, faces=mesh.faces.copy(), process=False)
-    out.fix_normals()
-    return out
 
 
 def main() -> None:
@@ -286,9 +231,8 @@ def main() -> None:
     tri_c = simp.triangles_center
     cx, cy, cz = tri_c[:, 0], tri_c[:, 1], tri_c[:, 2]
 
-    # Export ONE completely seamless full-body GLB (zero cut seams at neck OR ears, heart removed!)
+    # Export ONE completely seamless full-body GLB (zero cut seams at neck OR ears!)
     # Three.js binds a 4-bone GPU SkinnedMesh (torso -> head -> ear_L / ear_R) directly to it.
-    simp = remove_heart_bulge(simp)
     vm = simp.vertices.copy()
     colors = paint_vertex_colors(vm, "full")
     v_m = vm * 0.001
