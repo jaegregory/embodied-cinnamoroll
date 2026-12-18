@@ -780,11 +780,11 @@
       return t * t * (3 - 2 * t);
     }
 
-    gltfLoader.load('/assets/cinnamoroll_parts/full_cinnamoroll.glb', (gltf) => {
+    gltfLoader.load('/assets/cinnamoroll_parts/full_cinnamoroll.glb?v=noheart', (gltf) => {
       gltf.scene.traverse((n) => {
         if (!n.isMesh) return;
         const geo = n.geometry;
-        if (!geo.attributes.normal) geo.computeVertexNormals();
+        geo.computeVertexNormals();
         const pos = geo.attributes.position;
         const count = pos.count;
         const skinIdx = new Uint16Array(count * 4);
