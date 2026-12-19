@@ -8,6 +8,12 @@ at 50 Hz over WebSocket to the Three.js Mute-First Playground UI.
 from __future__ import annotations
 
 import asyncio
+import os
+import logging
+from contextlib import suppress
+import xml.etree.ElementTree as ET
+from functools import lru_cache
+from urllib.parse import urlsplit
 import json
 import math
 import random
@@ -19,7 +25,7 @@ from typing import Any
 import mujoco
 import numpy as np
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 
 SIM_DIR = Path(__file__).resolve().parents[1]
@@ -28,21 +34,82 @@ for _p in (SIM_DIR, REPO_ROOT / "ai_motion", REPO_ROOT / "rl"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from build_mjcf import main as build_models
-from phase2_neck_feasibility import NeckGeometry
-from run_p2_verification import get_loop_residuals_mm, neck_ik_rad
-from schema import compile_primitive_to_50hz, load_library
-from plush_env import PlushDomainParams, ResidualPlushMLP
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from butler import Butler, ACTIONS, DEFAULT_MEMORY, Store, message
+from schema import compile_primitive_to_50hz, load_library, MotionPrimitive, MotionBeat, R6_LIMITS_DEG
+from plush_env import PlushDomainParams, ResidualPlushMLP, r6_neck_ik, R6_XML
 
 app = FastAPI(title="Cinnamoroll 5-DoF MuJoCo Live Studio")
 
 UI_HTML = Path(__file__).resolve().parent / "index.html"
-MODEL_XML = SIM_DIR / "models" / "cinnamoroll_5dof.xml"
+MODEL_XML = R6_XML
 PRIMITIVES_JSON = REPO_ROOT / "ai_motion" / "primitives_library.json"
 RL_CKPT_NPZ = REPO_ROOT / "rl" / "checkpoints" / "r6_plush_residual_mlp.npz"
 ASSETS_DIR = SIM_DIR.parent / "assets"
 ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
+
+
+STORE = Store(Path(os.getenv("BUTLER_MEMORY_PATH", str(DEFAULT_MEMORY))))
+logger = logging.getLogger("studio")
+LIMITS = np.deg2rad([R6_LIMITS_DEG[k] for k in ("yaw","pitch","roll","ear_l","ear_r")]).T
+GESTURES = {
+    "look_up": [MotionBeat(.45, pitch_deg=19), MotionBeat(.5, pitch_deg=7)],
+    "tilt": [MotionBeat(.45, roll_deg=12), MotionBeat(.5, roll_deg=0)],
+    "flap": [MotionBeat(.28, ear_l_deg=v, ear_r_deg=v) for v in (32, -4, 30, 8)],
+}
+
+# Use the actual frozen XML mesh paths and local offsets, never guessed cylinders.
+def cad_parts():
+    root = ET.parse(MODEL_XML)
+    files = {e.get("name"): (MODEL_XML.parent / e.get("file")).resolve()
+             for e in root.findall("asset/mesh")}
+    result = {}
+    for body in root.iter("body"):
+        for g in body.findall("geom"):
+            key = g.get("mesh", "")
+            if key[2:4] in {"04","08","09","10","11","12","15","16","17","22","23","24","25"}:
+                result[key] = (files[key], body.get("name"), list(map(float,g.get("pos","0 0 0").split())))
+    return result
+
+
+CAD = cad_parts()
+BODIES = sorted({b for _,b,_ in CAD.values()} | {"torso"})
+
+
+@app.get("/api/r6/parts")
+def parts():
+    return [{"id":k,"body":body,"offset":offset} for k,(_,body,offset) in CAD.items()]
+
+
+@app.get("/api/r6/mesh/{key}")
+def mesh(key: str):
+    if key not in CAD:
+        from fastapi import HTTPException
+        raise HTTPException(404)
+    return FileResponse(CAD[key][0],media_type="model/stl")
+
+
+@app.get("/butler.js")
+def client():
+    return FileResponse(UI_HTML.with_name("butler.js"),media_type="text/javascript")
+
+
+@lru_cache(maxsize=1)
+def frozen_model():
+    return mujoco.MjModel.from_xml_path(str(MODEL_XML))
+
+
+def ear_tip(model, name):
+    # MuJoCo recenters CAD mesh vertices when compiling. Map them back to ear coordinates.
+    geom = model.geom("vis_" + name)
+    mesh = model.mesh(int(geom.dataid[0]))
+    start = int(mesh.vertadr[0])
+    verts = model.mesh_vert[start:start + int(mesh.vertnum[0])]
+    rot = np.empty(9)
+    mujoco.mju_quat2Mat(rot, geom.quat)
+    local = verts @ rot.reshape(3,3).T + geom.pos
+    return local[np.argmax(np.abs(local[:,1]))]
 
 
 class ProceduralLifelikenessEngine:
@@ -92,6 +159,10 @@ class ProceduralLifelikenessEngine:
         self.rl_comp_on: bool = True
 
     def trigger_event(self, ev_type: str, payload: dict[str, Any]) -> None:
+        if self.prim_traj is not None and ev_type in ("gaze_target","clear_target"):
+            return
+        if ev_type in ("pat_head","clap_left","clap_right","sleepy","wake"):
+            self.prim_traj = None
         if ev_type == "gaze_target":
             x = float(payload.get("x", 0.6))
             y = float(payload.get("y", 0.0))
@@ -135,6 +206,8 @@ class ProceduralLifelikenessEngine:
             if PRIMITIVES_JSON.exists():
                 self.primitive_lib = load_library(PRIMITIVES_JSON)
             prim = self.primitive_lib.get(pid)
+            if pid in GESTURES:
+                prim = MotionPrimitive(pid, ACTIONS[pid], "attentive", "local", "", GESTURES[pid])
             if prim is not None:
                 start_pose = (self.cur_yaw, self.cur_pitch, self.cur_roll, self.cur_ear_l, self.cur_ear_r)
                 self.prim_traj = compile_primitive_to_50hz(prim, start_pose_rad=start_pose, hz=50.0)
@@ -149,10 +222,10 @@ class ProceduralLifelikenessEngine:
             self.rl_comp_on = bool(payload.get("enabled", True))
 
     def _compute_gaze_angles(self) -> tuple[float, float]:
-        # Eye center ~ (0.048, 0, 0.155), built-in +15 deg neutral face upward bias
-        dx = self.target_xyz[0] - 0.048
+        # Eye center ~ (0.055, 0, 0.149), built-in +15 deg neutral face upward bias
+        dx = self.target_xyz[0] - 0.055
         dy = self.target_xyz[1]
-        dz = self.target_xyz[2] - 0.155
+        dz = self.target_xyz[2] - 0.1490625
         dist_xy = max(0.15, math.hypot(dx, dy))
         yaw = math.atan2(dy, dx)
         elev = math.atan2(dz, dist_xy)
@@ -326,11 +399,9 @@ class ProceduralLifelikenessEngine:
 
 class SimSession:
     def __init__(self) -> None:
-        if not MODEL_XML.exists():
-            build_models()
-        self.model = mujoco.MjModel.from_xml_path(str(MODEL_XML))
+        self.model = frozen_model()
         self.data = mujoco.MjData(self.model)
-        self.geom = NeckGeometry()
+        self.tips = [ear_tip(self.model, n) for n in ("23_ear_spine_L", "24_ear_spine_R")]
         self.brain = ProceduralLifelikenessEngine()
         self.servo_temp_c = 26.5
         # Gate-02 Q2 realistic offset-gear backlash (m0.8 24T/36T, 0.10mm -> ~0.40 deg deadband)
@@ -382,8 +453,8 @@ class SimSession:
         else:
             delta_q = np.zeros(5, dtype=np.float64)
 
-        cmd_q = q_des + delta_q
-        th_l, th_r = neck_ik_rad(float(cmd_q[1]), float(cmd_q[2]), self.geom)
+        cmd_q = np.clip(q_des + delta_q, *LIMITS)
+        th_l, th_r = r6_neck_ik(float(cmd_q[1]), float(cmd_q[2]))
         raw_act = np.array([float(cmd_q[0]), th_l, th_r, float(cmd_q[3]), float(cmd_q[4])], dtype=np.float64)
 
         if self.brain.plush_drag_on:
@@ -410,13 +481,17 @@ class SimSession:
             self._apply_live_plush_drag()
             self.data.ctrl[:] = act_cmd
             mujoco.mj_step(self.model, self.data)
-            rl, rr = get_loop_residuals_mm(self.model, self.data)
+            rl, rr = (float(np.linalg.norm(self.data.site(f"rod_{side}_top").xpos -
+                                           self.data.site(f"head_attach_{side}").xpos))*1000
+                      for side in ("left","right"))
             max_res_mm = max(max_res_mm, rl, rr)
             peak_tau = max(
                 peak_tau,
                 abs(float(self.data.actuator_force[1])),
                 abs(float(self.data.actuator_force[2])),
             )
+        # mj_step integrates qpos after computing xpos. Sync to one timestamp.
+        mujoco.mj_forward(self.model, self.data)
         q_after = self.data.qpos[self.qpos_ids]
         track_err_deg = float(np.sqrt(np.mean((q_des - q_after) ** 2)) * 180.0 / math.pi)
 
@@ -427,13 +502,17 @@ class SimSession:
         self.servo_temp_c += dT * frame_dt
 
         # Extract real physical 3D coordinates of internal linkage for X-Ray view
+        def tip_z(side, i):
+            ear = self.data.body("ear_" + side)
+            return float(ear.xpos[2] + ear.xmat.reshape(3,3)[2] @ self.tips[i])
+
         def site_pos(name: str) -> list[float]:
             p = self.data.site(name).xpos
-            return [round(float(p[0]), 4), round(float(p[1]), 4), round(float(p[2]), 4)]
+            return p.tolist()
 
         def body_pos(name: str) -> list[float]:
             p = self.data.body(name).xpos
-            return [round(float(p[0]), 4), round(float(p[1]), 4), round(float(p[2]), 4)]
+            return p.tolist()
 
         return {
             "t": round(float(self.data.time), 3),
@@ -452,6 +531,8 @@ class SimSession:
                 "servo_r": round(float(self.data.qpos[self.id_sr]), 4),
             },
             # Real 3D linkage points in world frame (m) for X-Ray visualization
+            "r6": {n: self.data.body(n).xpos.tolist() + self.data.body(n).xquat.tolist()
+                   for n in BODIES},
             "linkage": {
                 "horn_l_base": body_pos("horn_left"),
                 "horn_l_tip": body_pos("rod_left"),
@@ -470,8 +551,8 @@ class SimSession:
                     max(abs(float(self.data.actuator_force[3])), abs(float(self.data.actuator_force[4]))) * 1e3, 1
                 ),
                 "servo_temp_c": round(self.servo_temp_c, 2),
-                "ear_l_tip_z_mm": round(float(self.data.site("ear_left_tip").xpos[2]) * 1e3, 1),
-                "ear_r_tip_z_mm": round(float(self.data.site("ear_right_tip").xpos[2]) * 1e3, 1),
+                "ear_l_tip_z_mm": round(tip_z("left", 0) * 1e3, 1),
+                "ear_r_tip_z_mm": round(tip_z("right", 1) * 1e3, 1),
                 "track_err_deg": round(track_err_deg, 2),
                 "plush_drag_on": self.brain.plush_drag_on,
                 "rl_comp_on": self.brain.rl_comp_on,
@@ -494,34 +575,85 @@ async def index() -> str:
 
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
-    return {"status": "ok", "mujoco": mujoco.__version__, "model": MODEL_XML.name}
+    return {"status": "ok", "mujoco": mujoco.__version__, "model": MODEL_XML.name, "mode": "cloud" if os.getenv("LLM_API_KEY","").strip() else "local"}
 
 
 @app.websocket("/ws")
 async def ws_sim(websocket: WebSocket) -> None:
+    origin = websocket.headers.get("origin")
+    if origin and (urlsplit(origin).netloc != websocket.headers.get("host") or
+                   urlsplit(origin).hostname not in {"localhost","127.0.0.1","::1"}):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
-    session = SimSession()
+    session = await asyncio.to_thread(SimSession)
+    butler = Butler(STORE)
+    replies = asyncio.Queue()
+    requests = asyncio.Queue(maxsize=2)
 
-    async def recv_loop() -> None:
+    async def recv_loop():
         while True:
-            raw = await websocket.receive_text()
-            msg = json.loads(raw)
-            session.brain.trigger_event(msg.get("type", ""), msg)
+            msg = await websocket.receive_json()
+            if not isinstance(msg,dict):
+                continue
+            if msg.get("type") == "chat":
+                text = msg.get("text")
+                if isinstance(text,str) and 0 < len(text.strip()) <= 500 and not requests.full():
+                    requests.put_nowait(text.strip())
+                else:
+                    replies.put_nowait(message("请稍等一下，再发一条 500 字以内的指令。","tilt"))
+            else:
+                session.brain.trigger_event(msg.get("type",""),msg)
 
-    recv_task = asyncio.create_task(recv_loop())
+    async def respond():
+        while True:
+            text = await requests.get()
+            try:
+                result = await asyncio.to_thread(butler.respond,text)
+            except Exception:
+                logger.exception("Butler command failed")
+                result = message("这次没处理好，请查看清单确认一下。","pouty_droop")
+            await replies.put(result)
+
+    async def reminders():
+        while True:
+            await asyncio.sleep(1)
+            try:
+                item = await asyncio.to_thread(STORE.pending)
+                if item:
+                    delivered = asyncio.Event()
+                    await replies.put(dict(message("时间到啦，该"+item["title"]+"了。","flap"),
+                                           reminder=True, delivered=delivered))
+                    await delivered.wait()
+                    await asyncio.to_thread(STORE.acknowledge,item["id"])
+            except (OSError, ValueError, KeyError, TypeError):
+                await asyncio.sleep(10)
+
+    tasks = [asyncio.create_task(fn()) for fn in (recv_loop,respond,reminders)]
     try:
-        while True:
+        while not any(task.done() for task in tasks):
             t0 = time.perf_counter()
-            frame = session.step_frame(0.02)
-            await websocket.send_text(json.dumps(frame))
-            elapsed = time.perf_counter() - t0
-            await asyncio.sleep(max(0.002, 0.02 - elapsed))
-    except WebSocketDisconnect:
+            if not replies.empty():
+                reply = replies.get_nowait()
+                delivered = reply.pop("delivered",None)
+                session.brain.trigger_event("play_primitive",{"id":reply["action"]})
+                await websocket.send_json(reply)
+                if delivered:
+                    delivered.set()
+            await websocket.send_json(session.step_frame(0.02))
+            await asyncio.sleep(max(.002,.02-(time.perf_counter()-t0)))
+        for task in tasks:
+            if task.done():
+                with suppress(WebSocketDisconnect):
+                    task.result()
+    except (WebSocketDisconnect, OSError):
         pass
     finally:
-        recv_task.cancel()
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks,return_exceptions=True)
 
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8788, log_level="info")
+    uvicorn.run(app, host="127.0.0.1", port=int(os.getenv("STUDIO_PORT","8788")), log_level="info")

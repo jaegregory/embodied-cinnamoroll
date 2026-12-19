@@ -4,6 +4,10 @@
 
 > **核心验收标准**：即使彻底关闭语音功能，仅仅观察它的身体动作、注视转移、耳朵微动与环境反应，人是否依然会觉得它是一个“活着的小家伙”？
 
+> [!NOTE]
+> **Non-Commercial Research Disclaimer / 非商用研究声明**：本项目为个人非商用机器人机构与具身交互开源研究原型，**不涉及任何商业销售、众筹或盈利行为**，与 Sanrio（三丽鸥）无任何官方关联或授权关系。仓库仅开源通用 5-DoF 机械骨架、仿真与控制代码，**不包含也不分发任何第三方 IP 角色 3D 外壳模型文件**（相关测试网格仅本地隔离，已在 `.gitignore` 中排除）。  
+> *This repository is a non-commercial, personal robotics research prototype and is not affiliated with, endorsed by, or sponsored by Sanrio Co., Ltd. Only generic 5-DoF mechanical, simulation, and control architectures are published here; no third-party character 3D assets (`.3mf`/`.glb`/`.stl`) are distributed.*
+
 ---
 
 ## 项目亮点与当前实测进展（Phase 2 数字样机已跑通）

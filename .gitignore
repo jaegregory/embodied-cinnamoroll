@@ -13,6 +13,8 @@ firmware/benchtop_logs/
 # Keep third-party MakerWorld raw/derived meshes local (avoid publishing third-party IP meshes to public repo)
 assets/*.3mf
 assets/*.zip
+assets/*.stl
+assets/cinnamoroll_clean/
 assets/cinnamoroll_parts/
 
 # Python / build / OS caches
@@ -31,3 +33,9 @@ Thumbs.db
 *.SLDASM.~*
 *.SLDDRW.~*
 cad/workspace/.cad-checkpoints/
+
+# Local personal reminders and preferences
+/ai_motion/butler_memory.json
+# Auto-generated SolidWorks STEP import temp caches
+cad/workspace/gate02_r2/step/*.SLDPRT
+cad/workspace/gate02_r2/step/*.SLDASM

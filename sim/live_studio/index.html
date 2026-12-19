@@ -89,6 +89,30 @@
     }
     .clean-mode #controls:not(:hover):not(:focus-visible) { opacity: 0; }
     .clean-mode #header, .clean-mode #telemetry, .clean-mode #hint { opacity: 0; pointer-events: none; }
+    #butler { left:16px; bottom:var(--butler-bottom,140px); width:min(328px,calc(100vw - 32px)); padding:12px; font-size:12px; }
+    #butler header,#command-form { display:flex; align-items:center; gap:6px }
+    #butler strong {font-size:14px;color:#164a75}
+    #butler button {padding:6px 8px;font-size:12px}
+    #butler button:disabled {opacity:.55;cursor:default}
+    #brain {color:#526881;flex:1}
+    #gesture {color:#27678e;font-size:11px; margin:4px 0 8px}
+    #dialogue {overflow:auto;max-height:clamp(60px,16vh,170px);margin:10px 0 4px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+    #dialogue>div {margin-bottom:6px}
+    .mine {text-align:right;color:#075985}
+    .answer {font-size:13px;color:#16334f}
+    .note {color:#536981}
+    #command {min-width:0;flex:1;padding:8px;border:1px solid #bfd3e5;border-radius:9px;font:inherit;background:white}
+    #send-command,#mute[aria-pressed=true] {background:#12659f;color:white}
+    #butler.folded #dialogue,#butler.folded #gesture,.clean-mode #butler {display:none}
+    #butler.folded header {margin-bottom:8px}
+    @media(max-width:760px),(max-height:600px) {
+      #butler {bottom:calc(var(--controls-height,100px) + 20px);padding:9px}
+      #dialogue {max-height:68px}
+      #hint {display:none}
+      #controls {max-height:25vh;overflow:auto}
+      #telemetry {max-height:25vh;overflow:auto}
+    }
+    @media(max-width:650px) { #header {max-width:42vw} #header p{display:none} #telemetry{width:46vw} }
   </style>
 </head>
 <body>
@@ -109,10 +133,24 @@
     <div class="metric"><span>闭链残差 (≤0.5mm)</span><span id="m-res" class="ok">0.000 mm</span></div>
     <div class="metric"><span>颈部双杆峰值力矩</span><span id="m-tau">0.0 mN·m</span></div>
     <div class="metric"><span>耳轴峰值力矩</span><span id="m-etau">0.0 mN·m</span></div>
-    <div class="metric"><span>耳尖离桌高度</span><span id="m-earz">0.0 mm</span></div>
+    <div class="metric"><span>耳骨尖离桌高度</span><span id="m-earz">0.0 mm</span></div>
     <div class="metric"><span>5轴跟踪误差 (毛绒阻力)</span><span id="m-err" class="ok">0.00°</span></div>
     <div class="metric"><span>残差 RL 补偿状态</span><span id="m-rl">待命</span></div>
   </div>
+
+  <aside class="panel" id="butler" aria-label="小管家">
+    <header><strong>小管家</strong><span id="brain">连接中</span>
+      <button id="mute" aria-pressed="false" title="切换回复语音播报">静音</button>
+      <button id="butler-fold" aria-expanded="true" aria-controls="dialogue">收起</button>
+    </header>
+    <div id="dialogue" role="log" aria-live="polite"><div class="answer">我在呢。试试「十秒后提醒我喝水」或「记住我喜欢红茶」。</div></div>
+    <div id="gesture">提醒按北京时间，离线时重连补发</div>
+    <form id="command-form">
+      <input id="command" maxlength="500" autocomplete="off" placeholder="说句话，或输入「查看待办」" aria-label="对话或指令" required>
+      <button type="button" id="voice" title="按需使用浏览器语音识别，可能联网。识别后确认发送。">语音</button>
+      <button type="submit" id="send-command" disabled>发送</button>
+    </form>
+  </aside>
 
   <div id="hint">💡 移动鼠标注视 · 点击头顶摸头 · 下方体验「2D动画节拍(Track A)」与「毛绒阻力 + 残差RL补偿(Track B)」</div>
 
@@ -145,6 +183,12 @@
   </script>
 
   <script type="module">
+    // 8788 may still serve this HTML from an earlier Python process.
+    const health = await fetch('/api/health', {cache:'no-store'}).then(r=>r.json()).catch(()=>({}));
+    const hasR6 = health.model === 'r6_final.xml';
+    const {attachButler} = hasR6 ? await import('/butler.js') : {};
+    if (!hasR6) document.getElementById('butler').hidden=true;
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -179,9 +223,10 @@
     controls.minDistance = 0.22;
     controls.maxDistance = 1.2;
     controls.maxPolarAngle = Math.PI * 0.49;
+    let xrayOn = false;
     function fitPortrait() {
       camera.aspect = innerWidth / innerHeight;
-      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(0.393, 0.46 / camera.aspect)));
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan((hasR6 && xrayOn ? 1.16 : 1) * Math.max(0.393, 0.46 / camera.aspect)));
       camera.updateProjectionMatrix();
     }
     fitPortrait();
@@ -617,24 +662,74 @@
     const rodMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.6, roughness: 0.25 });
     const jointMat = new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.3, roughness: 0.3 });
 
-    function makeCyl(r, mat) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), mat);
-      xrayGroup.add(m);
-      return m;
+    // XML-local STL offsets are in metres; CAD vertices are millimetres, Z-up.
+    // A single basis change maps (x,y,z) to (y,z,x), including rigid-body rotation.
+    let legacyUpdate;
+    if (hasR6) xrayGroup.quaternion.set(-.5,-.5,-.5,.5);
+    else {
+      function makeCyl(r, mat) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), mat);
+        xrayGroup.add(m);
+        return m;
+      }
+      function placeCyl(mesh, p1, p2) {
+        const dir = new THREE.Vector3().subVectors(p2, p1);
+        const len = dir.length();
+        mesh.scale.set(1, Math.max(len, 1e-4), 1);
+        mesh.position.copy(p1).addScaledVector(dir, 0.5);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      }
+      const cylHornL = makeCyl(0.0032, hornMat);
+      const cylHornR = makeCyl(0.0032, hornMat);
+      const cylRodL = makeCyl(0.0022, rodMat);
+      const cylRodR = makeCyl(0.0022, rodMat);
+      const ujointBall = new THREE.Mesh(new THREE.SphereGeometry(0.007, 16, 16), jointMat);
+      xrayGroup.add(ujointBall);
+      legacyUpdate = latest => {
+        if (xrayOn && latest.linkage) {
+          const L = latest.linkage;
+          placeCyl(cylHornL, mj2three(L.horn_l_base), mj2three(L.horn_l_tip));
+          placeCyl(cylHornR, mj2three(L.horn_r_base), mj2three(L.horn_r_tip));
+          placeCyl(cylRodL, mj2three(L.horn_l_tip), mj2three(L.rod_l_top));
+          placeCyl(cylRodR, mj2three(L.horn_r_tip), mj2three(L.rod_r_top));
+          ujointBall.position.copy(mj2three(L.ujoint));
+        }
+      };
     }
-    function placeCyl(mesh, p1, p2) {
-      const dir = new THREE.Vector3().subVectors(p2, p1);
-      const len = dir.length();
-      mesh.scale.set(1, Math.max(len, 1e-4), 1);
-      mesh.position.copy(p1).addScaledVector(dir, 0.5);
-      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    const rigs = new Map();
+    let loading;
+    async function loadR6() {
+      const loader = new STLLoader();
+      const parts = await (await fetch('/api/r6/parts')).json();
+      const frameMat = new THREE.MeshStandardMaterial({color:0x627690,roughness:.55});
+      const meshes = await Promise.all(parts.map(async ({id,body,offset}) => {
+        const geometry = await loader.loadAsync('/api/r6/mesh/'+id);
+        geometry.scale(.001,.001,.001);
+        geometry.translate(...offset);
+        const n=Number(id.slice(2,4));
+        const mat=n===12 ? hornMat : (n===11||n===16) ? rodMat :
+          [9,17,23,24].includes(n) ? jointMat : frameMat;
+        return [body,new THREE.Mesh(geometry,mat)];
+      }));
+      for (const [body,mesh] of meshes) {
+        if (!rigs.has(body)) {
+          const group=new THREE.Group();
+          group.name=body;
+          rigs.set(body,group);
+          xrayGroup.add(group);
+        }
+        rigs.get(body).add(mesh);
+      }
+      updateR6(latest);
     }
-    const cylHornL = makeCyl(0.0032, hornMat);
-    const cylHornR = makeCyl(0.0032, hornMat);
-    const cylRodL = makeCyl(0.0022, rodMat);
-    const cylRodR = makeCyl(0.0022, rodMat);
-    const ujointBall = new THREE.Mesh(new THREE.SphereGeometry(0.007, 16, 16), jointMat);
-    xrayGroup.add(ujointBall);
+    function updateR6(frame) {
+      if (!frame?.r6) return;
+      for (const [body,group] of rigs) {
+        const [x,y,z,w,i,j,k]=frame.r6[body];
+        group.position.set(x,y,z);
+        group.quaternion.set(i,j,k,w);
+      }
+    }
 
     // Floating gaze target orb
     const targetOrb = new THREE.Mesh(
@@ -647,13 +742,22 @@
     // WebSocket connection to live MuJoCo backend
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const ws = new WebSocket(`${proto}://${location.host}/ws`);
+    const receiveReply = hasR6 ? attachButler(ws,health.mode) : null;
+    const bar = document.getElementById('controls');
+    new ResizeObserver(() => {
+      const h=bar.offsetHeight;
+      document.body.style.setProperty('--controls-height',h+'px');
+      document.body.style.setProperty('--butler-bottom',(h+54)+'px');
+      document.getElementById('hint').style.bottom=(h+21)+'px';
+    }).observe(bar);
     let latest = null;
     let mouseTrack = true;
-    let xrayOn = false;
     let abMode = 'true';
 
     ws.onmessage = (ev) => {
-      latest = JSON.parse(ev.data);
+      const packet = JSON.parse(ev.data);
+      if (packet.type==='butler') return receiveReply?.(packet);
+      latest = packet;
       const q = latest.q;
 
       // Exact axis mapping from MuJoCo (+x fwd, +y left, +z up) to Three.js (+z fwd, +x left, +y up):
@@ -666,19 +770,29 @@
       // Ears: MJ ear_left (+q lifts left ear outward/upward around +x) -> Three +z
       earLeftPivot.rotation.z = q.ear_l;
       earRightPivot.rotation.z = -q.ear_r;
-      if (skinHeadBone) skinHeadBone.rotation.set(-q.pitch, q.yaw, q.roll);
+      if (skinHeadBone && packet.r6) {
+        // Keep the original GLB bind pose but pivot the transparent skin about R6 joints.
+        const h = new THREE.Quaternion().setFromEuler(new THREE.Euler(-q.pitch,q.yaw,q.roll,'YXZ'));
+        const scale = hasR6 && xrayOn ? 1.125 : 1;
+        const pivot = new THREE.Vector3(0,.118/scale,0);
+        skinHeadBone.position.copy(pivot).add(new THREE.Vector3(0,.084,0).sub(pivot).applyQuaternion(h));
+        skinHeadBone.quaternion.copy(h);
+        for (const [bone,side,angle] of [[skinEarLeftBone,1,q.ear_l],[skinEarRightBone,-1,-q.ear_r]]) {
+          const joint = new THREE.Vector3(.056*side/scale,.165/scale-.084,0);
+          bone.position.copy(joint).add(new THREE.Vector3(.076*side,.056,0).sub(joint)
+            .applyAxisAngle(new THREE.Vector3(0,0,1),angle));
+        }
+        const [x,y,z,w,i,j,k]=packet.r6.torso;
+        robotRoot.position.set(y,z,x);
+        robotRoot.quaternion.set(j,k,i,w);
+      }
+      if (!packet.r6 && skinHeadBone) skinHeadBone.rotation.set(-q.pitch,q.yaw,q.roll);
       if (skinEarLeftBone) skinEarLeftBone.rotation.z = q.ear_l;
       if (skinEarRightBone) skinEarRightBone.rotation.z = -q.ear_r;
 
-      if (xrayOn && latest.linkage) {
-        const L = latest.linkage;
-        placeCyl(cylHornL, mj2three(L.horn_l_base), mj2three(L.horn_l_tip));
-        placeCyl(cylHornR, mj2three(L.horn_r_base), mj2three(L.horn_r_tip));
-        placeCyl(cylRodL, mj2three(L.horn_l_tip), mj2three(L.rod_l_top));
-        placeCyl(cylRodR, mj2three(L.horn_r_tip), mj2three(L.rod_r_top));
-        ujointBall.position.copy(mj2three(L.ujoint));
-      }
+      if (xrayOn && hasR6) updateR6(latest);
 
+      if (!hasR6) legacyUpdate(latest);
       if (latest.has_target && !document.body.classList.contains('clean-mode')) {
         targetOrb.visible = true;
         targetOrb.position.copy(mj2three(latest.target_xyz));
@@ -739,7 +853,18 @@
     };
     window.toggleXray = () => {
       xrayOn = !xrayOn;
+      fitPortrait();
+      if (hasR6 && xrayOn && !loading) {
+        loading=loadR6().catch(error=>{
+          console.error(error);
+          loading=null;
+          if (xrayOn) window.toggleXray();
+          document.getElementById('btn-xray').textContent='重试 X-Ray';
+        });
+      }
+      if (xrayOn && hasR6) updateR6(latest);
       xrayGroup.visible = xrayOn;
+      for (const part of realParts) part.scale.setScalar(hasR6 && xrayOn ? 1.125 : 1);
       for (const cloth of [plushMat,facePlush]) {
         cloth.transparent = xrayOn;
         cloth.depthWrite = !xrayOn;
@@ -869,6 +994,7 @@
         skinned.bind(new THREE.Skeleton([torsoBone, headBone, earLBone, earRBone]));
         skinned.castShadow = true;
         skinned.receiveShadow = true;
+        skinned.scale.setScalar(hasR6 && xrayOn ? 1.125 : 1);
         robotRoot.add(skinned);
 
         skinHeadBone = headBone;
